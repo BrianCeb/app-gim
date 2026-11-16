@@ -61,6 +61,8 @@ export const api = {
 
     // Anular un pago (solo administración y solo el último del alumno; si no, la API responde 403 o 409)
     anularPago: (id) => pedir(`/api/pagos/${id}/anular`, { method: 'POST' }),
+    // Recaudación de los últimos meses (solo administración, HU 13), del más viejo al más nuevo
+    recaudacion: (meses = 12) => pedir(`/api/pagos/recaudacion?meses=${meses}`),
 
     // Cuentas del personal (solo administración; con otro rol la API responde 403)
     usuarios: () => pedir('/api/usuarios'),
