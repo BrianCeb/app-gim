@@ -66,7 +66,7 @@ createRoot(document.getElementById('root')).render(
                                     </RutaProtegida>
                                 }
                             />
-                            {/* Ajustes: tres pestañas, cada una con su ruta */}
+                            {/* Ajustes: dos pestañas, cada una con su ruta */}
                             <Route
                                 path="/planes"
                                 element={
@@ -75,14 +75,9 @@ createRoot(document.getElementById('root')).render(
                                     </RutaProtegida>
                                 }
                             />
-                            <Route
-                                path="/clases"
-                                element={
-                                    <RutaProtegida permiso="clases">
-                                        <ClasesPage />
-                                    </RutaProtegida>
-                                }
-                            />
+                            {/* Las clases las ve cualquier rol (recepción necesita los turnos);
+                                crear y editar sigue siendo solo de administración, en la propia pantalla */}
+                            <Route path="/clases" element={<ClasesPage />} />
                             <Route
                                 path="/personal"
                                 element={

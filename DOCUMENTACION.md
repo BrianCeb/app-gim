@@ -55,19 +55,21 @@ cuotas e ingresos de un gimnasio, con los datos guardados de forma persistente e
 
 ## 4. Funcionalidades
 
-La aplicación tiene una pantalla pública de **Inicio** y seis secciones que requieren iniciar sesión
-(Ajustes agrupa dos pestañas, Planes y Personal, para que la barra del celular no pase de 6 ítems):
+La aplicación tiene una pantalla pública de **Inicio** y siete secciones que requieren iniciar sesión
+(Ajustes agrupa dos pestañas, Planes y Personal, para no sumar ítems a la barra del celular, donde
+administración ya ve siete y recepción cinco):
 
 | Sección | Qué permite hacer |
 |---|---|
 | **Inicio** (`/ingresar`) | Propuesta de valor de la aplicación y formulario de ingreso (email y contraseña). Es la única pantalla que se ve sin sesión. |
 | **Panel** | Registrar una asistencia por DNI o por nombre; ver asistencias del día, cantidad de alumnos al día, por vencer y vencidos, y cuántas fichas de salud hay que revisar; lista de "cuotas a revisar" con botón "Pagó". |
 | **Asistencia** (`/ingresos`) | Registrar la entrada de dos formas: buscando por DNI o por nombre, o marcando con un clic al alumno en la lista de la clase que está pasando. Además, el listado de asistencias de cualquier día (hora, alumno, estado de su cuota). En los datos sigue llamándose *ingreso*: cambió el lenguaje de la interfaz, no el modelo. |
+| **Clases** (`/clases`) | Turnos del gimnasio: días, horario y cuántos alumnos tiene cada uno. La ven los dos roles; crear, editar y activar o desactivar es solo de administración. |
 | **Alumnos** | Listado completo con el plan de cada alumno; búsqueda por nombre, apellido o DNI (sin importar tildes ni puntos); filtro por estado; alta (con plan y medio del primer pago obligatorios), edición, eliminación con confirmación, registro de pago, foto y ficha de salud; aviso y filtro de a quién le falta el apto físico o lo tiene vencido. |
 | **Pagos** | Alumnos ordenados por vencimiento (los más urgentes primero), con su plan y precio vigente; filtro por estado; botón para registrar el pago con su medio (se puede cambiar de plan al pagar) y botón **Historial** con todos los pagos del alumno (HU 12). |
 | **Estadísticas** | Gráfico de barras de asistencias por día (últimos 30 días), promedio diario, total de alumnos y gráfico de torta con el estado de las cuotas. |
 | **Ajustes → Planes** (`/planes`) | Planes de cuota: alta (nombre, duración, precio, días de aviso y clases por semana), edición, activar o desactivar. Muestra cuántos alumnos tiene cada plan. Solo administración. |
-| **Ajustes → Clases** (`/clases`) | Clases o turnos: alta (nombre, días y horario), edición, activar o desactivar. Muestra cuántos alumnos tiene cada una. Solo administración. |
+
 | **Ajustes → Personal** (`/personal`) | Cuentas para ingresar a la app: alta (nombre, email, rol y contraseña), edición, activar o desactivar con confirmación y cambio de contraseña. Solo administración. |
 
 ### Roles del personal
@@ -646,6 +648,14 @@ Respuesta `201 Created`: el alumno guardado con `_id`, `dni: "12345678"`,
 - **Por qué va en Asistencia y no en el Panel:** el Panel es una de las tres pantallas del prototipo de
   la materia y ya tiene sus tres grupos justificados. La lista por clic es una segunda vía para la misma
   tarea, así que vive en la pantalla de Asistencia, al lado del buscador.
+- **Clases es una sección del menú, no una pestaña de Ajustes** (pedido de Brian, 25/11/2026): los turnos
+  se consultan todos los días y recepción también los necesita, así que no corresponde esconderlos en
+  Ajustes, que es configuración de administración. En la barra del celular entran los siete ítems:
+  "Asistencia" y "Estadísticas" se acortan a "Asist." y "Estadíst." (el texto más ancho, "Alumnos", ocupa
+  44 px de los 56 que le tocan a cada ítem en una pantalla de 390 px).
+- **"Presente", no "registrada":** en la lista de la clase el alumno marcado dice **Presente** en verde,
+  porque "registrado" se confunde con dar de alta a un alumno nuevo; el que falta dice "Tocá para marcar
+  presente" y el encabezado cuenta "4 de 5 presentes".
 - **Ficha en el listado y en el Panel:** la pastilla de ficha solo aparece cuando hay algo para resolver,
   para no competir con el estado de la cuota. El Panel suma un quinto indicador, "Ficha a revisar", que
   lleva a `/alumnos?ficha=pendiente`; en celular ocupa las dos columnas y pone el número al lado del
