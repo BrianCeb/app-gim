@@ -2,9 +2,10 @@ import { useMemo, useState } from 'react';
 import { CalendarClock, CircleCheck, CircleOff, Pencil, Plus } from 'lucide-react';
 import { useDatos } from '../context/DatosContext';
 import { useAvisos } from '../context/AvisosContext';
+import { useAuth } from '../hooks/useAuth';
+import { puede } from '../lib/permisos';
 import { api } from '../lib/api';
 import { textoDias, textoHorario } from '../lib/clases';
-import AjustesTabs from '../components/AjustesTabs';
 import ClaseForm from '../components/ClaseForm';
 import { Confirmacion, Modal } from '../components/Modal';
 import { Boton, BotonIcono, Cargando, Encabezado, EstadoVacio, Tarjeta } from '../components/ui';
@@ -20,13 +21,17 @@ function BadgeEstado({ activa }) {
 const textoAlumnos = (n) => `${n} ${n === 1 ? 'alumno' : 'alumnos'}`;
 
 /* ===============================
-   🕒 CLASES / TURNOS (Ajustes, solo administración)
+   🕒 CLASES / TURNOS (sección propia del menú)
    Una clase es un turno fijo (días + horario). Los alumnos se anotan en una desde su ficha,
    y en Asistencia se los marca con un clic. No se borran: se desactivan.
+   La ven los dos roles (recepción necesita saber qué turno está pasando); crear y editar es
+   solo de administración, igual que los planes. La API responde 403 si alguien lo fuerza.
 ================================= */
 export default function ClasesPage() {
     const { clases, alumnos, cargando, recargarClases, recargarAlumnos } = useDatos();
     const avisar = useAvisos();
+    const { usuario } = useAuth();
+    const puedeEditar = puede(usuario, 'clases');
 
     // formulario: null = cerrado, 'nueva' = alta, objeto clase = edición
     const [formulario, setFormulario] = useState(null);
@@ -64,7 +69,8 @@ export default function ClasesPage() {
         }
     };
 
-    const acciones = (clase) => (
+    const acciones = (clase) =>
+        !puedeEditar ? null : (
         <div className="flex justify-end gap-0.5">
             <BotonIcono etiqueta="Editar" onClick={() => setFormulario(clase)}>
                 <Pencil className="size-4.5" />
@@ -86,18 +92,16 @@ export default function ClasesPage() {
 
     return (
         <>
-            <Encabezado titulo="Ajustes" descripcion="Planes de cuota, clases y cuentas del personal" />
-            <AjustesTabs />
-
-            <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <p className="text-sm text-slate-500">
-                    {activas} {activas === 1 ? 'clase activa' : 'clases activas'} de {clases.length}. Cada alumno puede anotarse en una, y en Asistencia
-                    se marca la lista de la clase con un clic.
-                </p>
-                <Boton onClick={() => setFormulario('nueva')} className="w-full shrink-0 sm:w-auto">
-                    <Plus className="size-4" aria-hidden /> Nueva clase
-                </Boton>
-            </div>
+            <Encabezado
+                titulo="Clases"
+                descripcion={`${activas} ${activas === 1 ? 'turno activo' : 'turnos activos'} de ${clases.length}. Cada alumno puede anotarse en uno, y en Asistencia se marca la lista con un clic.`}
+            >
+                {puedeEditar && (
+                    <Boton onClick={() => setFormulario('nueva')} className="w-full sm:w-auto">
+                        <Plus className="size-4" aria-hidden /> Nueva clase
+                    </Boton>
+                )}
+            </Encabezado>
 
             <Tarjeta className="overflow-hidden">
                 {cargando ? (
@@ -106,11 +110,17 @@ export default function ClasesPage() {
                     <EstadoVacio
                         icono={CalendarClock}
                         titulo="Todavía no hay clases"
-                        descripcion="Creá los turnos del gimnasio (por ejemplo, mañana y tarde) para anotar a los alumnos."
+                        descripcion={
+                            puedeEditar
+                                ? 'Creá los turnos del gimnasio (por ejemplo, mañana y tarde) para anotar a los alumnos.'
+                                : 'Administración todavía no cargó los turnos del gimnasio.'
+                        }
                     >
-                        <Boton onClick={() => setFormulario('nueva')}>
-                            <Plus className="size-4" aria-hidden /> Nueva clase
-                        </Boton>
+                        {puedeEditar && (
+                            <Boton onClick={() => setFormulario('nueva')}>
+                                <Plus className="size-4" aria-hidden /> Nueva clase
+                            </Boton>
+                        )}
                     </EstadoVacio>
                 ) : (
                     <>

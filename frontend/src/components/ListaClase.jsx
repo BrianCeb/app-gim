@@ -29,7 +29,7 @@ export default function ListaClase() {
         [alumnos, clase]
     );
     const yaVinieron = useMemo(() => alumnosQueYaVinieron(ingresos), [ingresos]);
-    const marcados = deLaClase.filter((a) => yaVinieron.has(a._id)).length;
+    const presentes = deLaClase.filter((a) => yaVinieron.has(a._id)).length;
 
     const marcar = async (alumno) => {
         if (yaVinieron.has(alumno._id)) return; // ya tiene su asistencia de hoy
@@ -73,7 +73,7 @@ export default function ListaClase() {
                         {clase.nombre}
                     </h2>
                     <p className="text-sm text-slate-500">
-                        {textoHorario(clase)} · {estadoClase(clase)} · {marcados} de {deLaClase.length} marcados
+                        {textoHorario(clase)} · {estadoClase(clase)} · {presentes} de {deLaClase.length} presentes
                     </p>
                 </div>
                 {/* Si hoy hay más de una clase, se puede cambiar de turno sin salir de la pantalla */}
@@ -115,7 +115,9 @@ export default function ListaClase() {
                                     <Avatar alumno={alumno} />
                                     <span className="min-w-0 flex-1">
                                         <span className="block truncate text-sm font-medium text-slate-900">{nombreCompleto(alumno)}</span>
-                                        <span className="block text-xs text-slate-500">{vino ? 'Ya registrada' : 'Tocá para registrar'}</span>
+                                        <span className={`block text-xs ${vino ? 'font-semibold text-emerald-700' : 'text-slate-500'}`}>
+                                            {vino ? 'Presente' : 'Tocá para marcar presente'}
+                                        </span>
                                     </span>
                                     <EstadoBadge alumno={alumno} />
                                     <span

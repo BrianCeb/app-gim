@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { ChartColumn, Dumbbell, LayoutDashboard, LogIn, LogOut, RefreshCw, Settings, Users, Wallet, WifiOff } from 'lucide-react';
+import { CalendarClock, ChartColumn, Dumbbell, LayoutDashboard, LogIn, LogOut, RefreshCw, Settings, Users, Wallet, WifiOff } from 'lucide-react';
 import { useDatos } from '../context/DatosContext';
 import { useAvisos } from '../context/AvisosContext';
 import { useAuth } from '../hooks/useAuth';
@@ -8,12 +8,14 @@ import { Boton, BotonIcono } from './ui';
 
 // permiso: si la sección está restringida (ver lib/permisos.js). Sin permiso = la ven todos los roles.
 // rutas: otras rutas que también marcan la sección como activa (Ajustes tiene las pestañas Planes y Personal)
+// corta: etiqueta para la barra inferior del celular, donde el ancho se reparte entre todas las secciones
 const SECCIONES = [
     { a: '/', etiqueta: 'Panel', icono: LayoutDashboard },
-    { a: '/ingresos', etiqueta: 'Asistencia', icono: LogIn },
+    { a: '/ingresos', etiqueta: 'Asistencia', icono: LogIn, corta: 'Asist.' },
+    { a: '/clases', etiqueta: 'Clases', icono: CalendarClock },
     { a: '/alumnos', etiqueta: 'Alumnos', icono: Users },
     { a: '/pagos', etiqueta: 'Pagos', icono: Wallet },
-    { a: '/estadisticas', etiqueta: 'Estadísticas', icono: ChartColumn, permiso: 'estadisticas' },
+    { a: '/estadisticas', etiqueta: 'Estadísticas', icono: ChartColumn, permiso: 'estadisticas', corta: 'Estadíst.' },
     { a: '/planes', etiqueta: 'Ajustes', icono: Settings, permiso: 'planes', rutas: ['/personal'] }
 ];
 
@@ -129,18 +131,19 @@ export default function Layout() {
                 className="fixed inset-x-0 bottom-0 z-30 grid border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden"
             >
                 {secciones.map((seccion) => {
-                    const { a, etiqueta, icono: Icono } = seccion;
+                    const { a, etiqueta, corta, icono: Icono } = seccion;
                     return (
                         <NavLink
                             key={a}
                             to={a}
                             end={a === '/'}
+                            aria-label={etiqueta}
                             className={({ isActive }) =>
-                                `flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium ${estaActiva(seccion, isActive) ? 'text-slate-900' : 'text-slate-500'}`
+                                `flex flex-col items-center gap-1 px-0.5 py-2.5 text-[11px] font-medium ${estaActiva(seccion, isActive) ? 'text-slate-900' : 'text-slate-500'}`
                             }
                         >
                             <Icono className="size-5" aria-hidden />
-                            {etiqueta}
+                            <span className="truncate">{corta ?? etiqueta}</span>
                         </NavLink>
                     );
                 })}

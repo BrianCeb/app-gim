@@ -62,7 +62,7 @@ La app abre en el **Inicio** (`/ingresar`): ingresá con el email y la contrase�
 - Las fotos se achican en el navegador (máx. 400 px) y se guardan en MongoDB, en la colección `fotos`.
 - Cada asistencia guarda el `_id` del alumno (y el DNI de ese día): corregir el DNI de un alumno no le hace perder sus asistencias.
 - La ficha de salud (apto físico) es un PDF o una foto de hasta 4 MB, guardada en la colección `fichasaluds`. Es opcional al dar de alta; vale un año desde la fecha del certificado, y el Panel y Alumnos avisan a quién le falta o se le venció.
-- Una **clase** es un turno fijo (nombre, días y horario). Cada alumno puede anotarse en una y, en Asistencia, se lo marca con un clic en la lista de la clase que está pasando.
+- Una **clase** es un turno fijo (nombre, días y horario), con su propia sección en el menú. Cada alumno puede anotarse en una y, en Asistencia, se lo marca como **presente** con un clic en la lista de la clase que está pasando.
 - Un **plan** puede cubrir 1, 2, 3… clases por semana o ser libre: si el alumno se pasa, se avisa al registrarlo, pero no se lo bloquea.
 - Para la demo: `npm run seed:demo --prefix backend -- --aplicar` carga 20 alumnos ficticios (DNI `99xxxxxx`) con asistencias, pagos y fichas; `-- --borrar --aplicar` los saca.
 
