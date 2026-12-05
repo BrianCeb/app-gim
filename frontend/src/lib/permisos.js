@@ -22,7 +22,9 @@ const PERMISOS = {
     // Crear y editar clases o turnos (verlas y pasar asistencia lo hacen todos)
     clases: [ROLES.ADMINISTRACION],
     // Anular un pago (HU 12): ver el historial lo hacen todos
-    anularPago: [ROLES.ADMINISTRACION]
+    anularPago: [ROLES.ADMINISTRACION],
+    // Dar, cambiar o quitar el acceso de un alumno a la app (GA-18)
+    accesoAlumno: [ROLES.ADMINISTRACION]
 };
 
 // puede(usuario, 'estadisticas') → true / false. Sin permiso indicado: alcanza con haber iniciado sesión

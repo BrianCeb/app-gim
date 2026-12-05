@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { FileText, Pencil, Search, Trash2, UserPlus, Users, Wallet } from 'lucide-react';
+import { FileText, Pencil, Search, Smartphone, Trash2, UserPlus, Users, Wallet } from 'lucide-react';
 import { useDatos } from '../context/DatosContext';
 import { useAvisos } from '../context/AvisosContext';
 import { useAuth } from '../hooks/useAuth';
@@ -11,6 +11,7 @@ import { formatearFecha } from '../lib/fechas';
 import { nombreCompleto, normalizarDni, textoBuscable } from '../lib/alumnos';
 import { fichaARevisar } from '../lib/fichaSalud';
 import AlumnoForm from '../components/AlumnoForm';
+import AccesoAlumno from '../components/AccesoAlumno';
 import RegistrarPago from '../components/RegistrarPago';
 import { Confirmacion, Modal } from '../components/Modal';
 import {
@@ -33,12 +34,16 @@ export default function AlumnosPage() {
     const { usuario } = useAuth();
     // Recepción no ve el botón; igual la API responde 403 si alguien intenta eliminar
     const puedeEliminar = puede(usuario, 'eliminarAlumno');
+    // Dar o quitarle a un alumno el acceso a la app (GA-18) también es solo de administración
+    const puedeAdministrar = puede(usuario, 'accesoAlumno');
 
     const [busqueda, setBusqueda] = useState('');
     // formulario: null = cerrado, 'nuevo' = alta, objeto alumno = edición
     const [formulario, setFormulario] = useState(null);
     const [pagando, setPagando] = useState(null);
     const [eliminando, setEliminando] = useState(null);
+    // Acceso del alumno a la app (GA-18): null = cerrado, objeto alumno = abierto
+    const [dandoAcceso, setDandoAcceso] = useState(null);
     const [borrando, setBorrando] = useState(false);
 
     // Custom hook: el mismo filtro por estado que Pagos (acá el filtro vive solo en memoria)
@@ -84,6 +89,17 @@ export default function AlumnosPage() {
             <BotonIcono etiqueta="Editar" onClick={() => setFormulario(alumno)}>
                 <Pencil className="size-4.5" />
             </BotonIcono>
+            {/* Dar acceso a la app es de administración, igual que las cuentas del personal.
+                El ícono se pinta en verde cuando el alumno ya entra, para verlo en el listado */}
+            {puedeAdministrar && (
+                <BotonIcono
+                    etiqueta={alumno.acceso?.activo ? 'Acceso a la app (activo)' : 'Dar acceso a la app'}
+                    onClick={() => setDandoAcceso(alumno)}
+                    className={alumno.acceso?.activo ? 'text-emerald-600' : ''}
+                >
+                    <Smartphone className="size-4.5" />
+                </BotonIcono>
+            )}
             {puedeEliminar && (
                 <BotonIcono etiqueta="Eliminar" onClick={() => setEliminando(alumno)} className="hover:bg-rose-50 hover:text-rose-600">
                     <Trash2 className="size-4.5" />
@@ -231,6 +247,8 @@ export default function AlumnosPage() {
             </Modal>
 
             {pagando && <RegistrarPago alumno={pagando} onCerrar={() => setPagando(null)} />}
+
+            {dandoAcceso && <AccesoAlumno alumno={dandoAcceso} onCerrar={() => setDandoAcceso(null)} />}
 
             <Confirmacion
                 abierto={eliminando !== null}

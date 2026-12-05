@@ -7,6 +7,10 @@ import { AuthProvider } from './context/AuthContext';
 import Layout from './components/Layout';
 import RutaProtegida from './components/RutaProtegida';
 import InicioPage from './pages/InicioPage';
+import LayoutAlumno from './components/LayoutAlumno';
+import MiCarnetPage from './pages/alumno/MiCarnetPage';
+import MiRutinaPage from './pages/alumno/MiRutinaPage';
+import MisAsistenciasPage from './pages/alumno/MisAsistenciasPage';
 import PanelPage from './pages/PanelPage';
 import AlumnosPage from './pages/AlumnosPage';
 import IngresosPage from './pages/IngresosPage';
@@ -39,10 +43,25 @@ createRoot(document.getElementById('root')).render(
             <AvisosProvider>
                 <AuthProvider>
                     <Routes>
-                        {/* Pública: propuesta de valor + login */}
+                        {/* Pública: propuesta de valor + los dos logins (personal y alumno) */}
                         <Route path="/ingresar" element={<InicioPage />} />
 
-                        {/* Todo lo demás exige sesión */}
+                        {/* La sección del alumno (GA-18). No usa DatosProvider: ese context trae
+                            todos los alumnos y los pagos del gimnasio, que un alumno no puede ver.
+                            Cada pantalla de acá pide solo lo suyo a /api/mi/* */}
+                        <Route
+                            element={
+                                <RutaProtegida para="alumno">
+                                    <LayoutAlumno />
+                                </RutaProtegida>
+                            }
+                        >
+                            <Route path="/mi" element={<MiCarnetPage />} />
+                            <Route path="/mi/rutina" element={<MiRutinaPage />} />
+                            <Route path="/mi/asistencias" element={<MisAsistenciasPage />} />
+                        </Route>
+
+                        {/* Todo lo demás es del personal y exige sesión */}
                         <Route
                             element={
                                 <RutaProtegida>
