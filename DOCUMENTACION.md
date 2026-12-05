@@ -55,22 +55,39 @@ cuotas e ingresos de un gimnasio, con los datos guardados de forma persistente e
 
 ## 4. Funcionalidades
 
-La aplicación tiene una pantalla pública de **Inicio** y siete secciones que requieren iniciar sesión
-(Ajustes agrupa dos pestañas, Planes y Personal, para no sumar ítems a la barra del celular, donde
-administración ya ve siete y recepción cinco):
+La aplicación tiene dos lados, con dos tipos de sesión distintos:
+
+- **El lado del personal**: una pantalla pública de **Inicio** y siete secciones que requieren
+  iniciar sesión (Ajustes agrupa tres pestañas, Planes, Rutinas y Personal, para no sumar ítems a
+  la barra del celular, donde administración ya ve siete y recepción cinco).
+- **El lado del alumno** (`/mi`, GA-18): tres pantallas pensadas para el celular, con su propio
+  menú abajo y sin nada de la administración del gimnasio.
+
+### Secciones del personal
 
 | Sección | Qué permite hacer |
 |---|---|
 | **Inicio** (`/ingresar`) | Propuesta de valor de la aplicación y formulario de ingreso (email y contraseña). Es la única pantalla que se ve sin sesión. |
 | **Panel** | Registrar una asistencia por DNI o por nombre; ver asistencias del día, cantidad de alumnos al día, por vencer y vencidos, y cuántas fichas de salud hay que revisar; lista de "cuotas a revisar" con botón "Pagó". |
-| **Asistencia** (`/ingresos`) | Registrar la entrada de dos formas: buscando por DNI o por nombre, o marcando con un clic al alumno en la lista de la clase que está pasando. Además, el listado de asistencias de cualquier día (hora, alumno, estado de su cuota). En los datos sigue llamándose *ingreso*: cambió el lenguaje de la interfaz, no el modelo. |
+| **Asistencia** (`/ingresos`) | Registrar la entrada de tres formas: buscando por DNI o por nombre, marcando con un clic al alumno en la lista de la clase que está pasando, o escaneando con la cámara el código QR que el alumno muestra en su celular (GA-20). Además, el listado de asistencias de cualquier día (hora, alumno, estado de su cuota). En los datos sigue llamándose *ingreso*: cambió el lenguaje de la interfaz, no el modelo. |
 | **Clases** (`/clases`) | Turnos del gimnasio: días, horario y cuántos alumnos tiene cada uno. La ven los dos roles; crear, editar y activar o desactivar es solo de administración. |
-| **Alumnos** | Listado completo con el plan de cada alumno; búsqueda por nombre, apellido o DNI (sin importar tildes ni puntos); filtro por estado; alta (con plan y medio del primer pago obligatorios), edición, eliminación con confirmación, registro de pago, foto y ficha de salud; aviso y filtro de a quién le falta el apto físico o lo tiene vencido. |
+| **Alumnos** | Listado completo con el plan de cada alumno; búsqueda por nombre, apellido o DNI (sin importar tildes ni puntos); filtro por estado; alta (con plan, rutina y medio del primer pago), edición, eliminación con confirmación, registro de pago, foto y ficha de salud; aviso y filtro de a quién le falta el apto físico o lo tiene vencido; y el botón **Dar acceso a la app**, que le crea al alumno la contraseña con la que entra a su sección (solo administración, GA-18). |
 | **Pagos** | Alumnos ordenados por vencimiento (los más urgentes primero), con su plan y precio vigente; filtro por estado; botón para registrar el pago con su medio (se puede cambiar de plan al pagar) y botón **Historial** con todos los pagos del alumno (HU 12). |
 | **Estadísticas** | Gráfico de barras de asistencias por día (últimos 30 días), promedio diario, total de alumnos y gráfico de torta con el estado de las cuotas. |
 | **Ajustes → Planes** (`/planes`) | Planes de cuota: alta (nombre, duración, precio, días de aviso y clases por semana), edición, activar o desactivar. Muestra cuántos alumnos tiene cada plan. Solo administración. |
 
+| **Ajustes → Rutinas** (`/rutinas`) | Catálogo de rutinas de entrenamiento: alta y edición (nombre, objetivo, días y ejercicios con series, repeticiones y notas), activar o desactivar. Muestra cuántos alumnos tiene asignada cada una. Solo administración (GA-19). |
 | **Ajustes → Personal** (`/personal`) | Cuentas para ingresar a la app: alta (nombre, email, rol y contraseña), edición, activar o desactivar con confirmación y cambio de contraseña. Solo administración. |
+
+### Secciones del alumno (GA-18)
+
+| Sección | Qué muestra |
+|---|---|
+| **Mi carnet** (`/mi`) | Su código QR para entrar al gimnasio, su nombre y DNI, el estado de su cuota con la fecha de vencimiento, su plan, su turno y el estado de su apto físico. |
+| **Mi rutina** (`/mi/rutina`) | La rutina que le asignó administración, con una tarjeta por día y los ejercicios con series y repeticiones. Si todavía no tiene una, lo dice. |
+| **Asistencias** (`/mi/asistencias`) | Cuántas veces entró esta semana y en los últimos 30 días, un aviso si se pasó de las clases por semana que cubre su plan, y la lista de sus últimas 40 asistencias. |
+
+El alumno **solo lee**: no puede cambiar nada de su ficha ni ver datos de otros alumnos.
 
 ### Roles del personal
 
@@ -86,6 +103,9 @@ Cada cuenta tiene uno de dos roles. El menú muestra solo las secciones permitid
 | Ajustes → Planes (crear, editar, activar o desactivar planes) | — | ✔ |
 | Eliminar alumnos | — | ✔ |
 | Estadísticas | — | ✔ |
+| Ajustes → Rutinas (crear, editar, activar o desactivar rutinas) | — | ✔ |
+| Dar o quitarle a un alumno el acceso a la app, y renovarle el QR | — | ✔ |
+| Asignarle una rutina a un alumno desde su ficha | ✔ | ✔ |
 | Ajustes → Personal (gestionar las cuentas) | — | ✔ |
 
 > Los permisos son un supuesto del equipo, pendiente de confirmar con la dueña del gimnasio.
@@ -209,6 +229,43 @@ Decididas por el equipo (Sprint 1):
   puede pasar desde la app (quien edita es un administrador activo), pero el servidor lo controla igual
   como segunda protección.
 
+### Acceso de los alumnos a la app (GA-18)
+
+Decididas con Brian el 4/12/2026:
+- El alumno entra con su **DNI y una contraseña que le pone administración**, igual que el personal
+  con su email. No hay registro propio ni recuperación por email: el gimnasio es chico y el alumno
+  tiene el mostrador a mano. Mínimo 8 caracteres.
+- El acceso **se da y se quita**, no se borra el alumno. Quitarlo solo borra la contraseña: la ficha,
+  los pagos y las asistencias quedan intactos.
+- El alumno **solo lee** lo suyo. No puede cambiar su ficha, ni ver a otros alumnos, ni entrar a
+  ninguna pantalla del personal.
+- La sesión del alumno **dura 30 días** (la del personal, 12 horas). Un alumno entra al gimnasio
+  varias veces por semana y escribir DNI y contraseña cada vez haría que no use la app; la sesión
+  del personal es corta porque la computadora del mostrador queda sola.
+
+### Código QR de ingreso (GA-20)
+
+- Cada alumno tiene un **código aleatorio de 32 caracteres** que lo identifica, guardado en su ficha.
+  El QR lleva ese código y **no el DNI ni el número interno**: si alguien le saca una foto a la
+  pantalla, no aprende ningún dato del alumno, y el código se puede renovar sin tocar nada más.
+- La dirección es: **el alumno muestra, recepción escanea**. La cámara la pone el gimnasio, así que
+  nadie puede marcarse presente desde su casa.
+- Escanear registra exactamente la misma asistencia que escribir el DNI: mismas validaciones, mismo
+  aviso de cuota vencida y el mismo límite de una asistencia por día. Cambia la forma de identificar
+  al alumno, no la regla.
+- Un QR que no sea de la app se rechaza con un mensaje claro en vez de buscarlo en la base.
+
+### Rutinas (GA-19)
+
+- Administración arma un **catálogo de rutinas** y le asigna una a cada alumno. No se escribe una
+  rutina distinta por persona: en un gimnasio chico las rutinas se repiten, y así se cambia una vez
+  y les cambia a todos los que la tienen.
+- Una rutina tiene nombre (único), objetivo, y hasta 7 días con hasta 20 ejercicios cada uno. De cada
+  ejercicio se guardan nombre, series, repeticiones y una nota opcional.
+- Tener rutina es **opcional**: un alumno sin rutina usa la app igual.
+- Las rutinas **no se borran: se desactivan**, como los planes y las clases. Una rutina desactivada
+  no se puede elegir para un alumno nuevo, pero el alumno que ya la tenía la sigue viendo.
+
 ## 6. Arquitectura
 
 ```
@@ -272,6 +329,27 @@ Es una arquitectura cliente-servidor con una **SPA** (Single Page Application):
    permiso.
 5. Socket.io acepta la conexión solo con la misma cookie válida.
 
+### Dos tipos de sesión en una sola cookie (GA-18)
+
+Desde GA-18 hay dos clases de usuario: el **personal** (colección `usuarios`) y los **alumnos**
+(colección `alumnos`). Se resolvió sin agregar un tercer rol al personal y sin una segunda cookie:
+
+- El token lleva un campo **`tipo`**, que vale `usuario` o `alumno`. Lo pone el servidor al firmarlo,
+  así que el navegador no puede cambiarlo.
+- Hay **dos middlewares**: `requireAuth` deja pasar solo tokens de tipo `usuario` y `requireAlumno`
+  solo los de tipo `alumno`. Cada uno busca a quien corresponda en su colección. Un alumno que pide
+  `/api/alumnos` recibe **403**, y un empleado que pide `/api/mi/perfil` también.
+- La cookie es **una sola** (`sesion`), con el mismo nombre para los dos: entrar de un lado cierra la
+  sesión del otro en ese navegador. Es lo esperable y evita dos sesiones mezcladas en la computadora
+  del mostrador.
+- `GET /api/auth/yo` mira el `tipo` del token y responde los datos del empleado o los del alumno. El
+  frontend usa ese dato para saber a qué lado mandarlo.
+
+¿Por qué el alumno no es un tercer rol del personal? Porque los permisos del personal se calculan por
+rol en un solo lugar (`lib/permisos.js`) y agregar ahí un rol que no puede hacer casi nada obligaba a
+revisar cada pantalla. Además los alumnos ya existen como colección propia, con su DNI como dato de
+ingreso, y no tendría sentido que aparecieran en la pantalla de cuentas del personal.
+
 Cualquier ruta que no sea de la API (por ejemplo `/alumnos`) devuelve el `index.html`, así se puede
 refrescar la página en cualquier sección. Las rutas `/api` inexistentes responden un error 404 en JSON,
 nunca HTML.
@@ -303,6 +381,12 @@ nunca HTML.
 | Recharts | Gráficos de la sección Estadísticas (se carga solo al abrir esa sección). |
 | lucide-react | Íconos. |
 | socket.io-client | Recepción de avisos en tiempo real. |
+| qrcode | Dibuja el código QR del alumno en un `canvas` (GA-20). Se carga solo al abrir el carnet. |
+| jsqr | Lee el código QR de los cuadros que entrega la cámara (GA-20). Se carga solo al abrir el escáner. |
+
+La cámara no usa ninguna librería de interfaz: se pide con `navigator.mediaDevices.getUserMedia`, los
+cuadros se copian a un `canvas` con `requestAnimationFrame` y se le pasan a `jsqr`. Son unas 40 líneas
+y evita una dependencia más.
 
 ### Herramientas
 - Git y GitHub para control de versiones.
@@ -326,19 +410,24 @@ gimnasio-app/
 │   ├── scripts/
 │   │   ├── crearAdmin.js           # seed del primer administrador (npm run seed:admin)
 │   │   ├── vincularIngresos.js     # migración: vincula ingresos viejos con su alumno (npm run migrar:ingresos)
-│   │   └── migrarPlanes.js         # migración: plan Mensual para los alumnos sin plan (npm run migrar:planes)
+│   │   ├── migrarPlanes.js         # migración: plan Mensual para los alumnos sin plan (npm run migrar:planes)
+│   │   ├── seedDemo.js             # alumnos de ejemplo para mostrar la app (npm run seed:demo)
+│   │   └── seedRutinas.js          # rutinas de ejemplo y reparto entre los alumnos (npm run seed:rutinas)
 │   └── src/
 │       ├── config/
 │       │   ├── db.js               # conexión a MongoDB
 │       │   └── auth.js             # JWT y opciones de la cookie de sesión
 │       ├── middlewares/
-│       │   └── auth.js             # requireAuth y requireRol
+│       │   └── auth.js             # requireAuth, requireRol y requireAlumno
 │       ├── dao/models/
 │       │   ├── Alumno.js
 │       │   ├── Ingreso.js
 │       │   ├── Foto.js
 │       │   ├── Plan.js
 │       │   ├── Pago.js             # historial de pagos (HU 12)
+│       │   ├── Clase.js            # turnos del gimnasio
+│       │   ├── FichaSalud.js       # archivo del apto físico
+│       │   ├── Rutina.js           # catálogo de rutinas (GA-19)
 │       │   └── Usuario.js
 │       ├── utils/
 │       │   └── vencimiento.js      # cálculo del vencimiento según el plan (lógica pura)
@@ -348,6 +437,9 @@ gimnasio-app/
 │           ├── ingresos.router.js
 │           ├── planes.router.js    # planes de cuota (ver: sesión; crear/editar: administración)
 │           ├── pagos.router.js     # anular un pago (solo administración)
+│           ├── clases.router.js    # turnos (ver: sesión; crear/editar: administración)
+│           ├── rutinas.router.js   # rutinas (ver: sesión; crear/editar: administración, GA-19)
+│           ├── mi.router.js        # lo que ve el alumno de sí mismo (solo sesión de alumno, GA-18)
 │           └── usuarios.router.js  # cuentas del personal (solo administración)
 └── frontend/
     ├── package.json
@@ -356,11 +448,12 @@ gimnasio-app/
     └── src/
         ├── main.jsx                # rutas de la aplicación
         ├── index.css
-        ├── pages/                  # Inicio, Panel, Ingresos, Alumnos, Pagos, Estadísticas, Planes, Personal
-        ├── components/             # Layout, RutaProtegida, AlumnoForm, UsuarioForm, PlanForm, AjustesTabs, IngresoRapido, RegistrarPago, SelectorMedio, HistorialPagos, Modal, ui
+        ├── pages/                  # Inicio, Panel, Ingresos, Clases, Alumnos, Pagos, Estadísticas, Planes, Rutinas, Personal
+        │   └── alumno/             # las tres pantallas del alumno: MiCarnet, MiRutina, MisAsistencias (GA-18)
+        ├── components/             # Layout, LayoutAlumno, RutaProtegida, AlumnoForm, UsuarioForm, PlanForm, RutinaForm, AjustesTabs, IngresoRapido, EscanerQr, CodigoQr, AccesoAlumno, RegistrarPago, SelectorMedio, HistorialPagos, Modal, ui
         ├── context/                # AuthContext (sesión), DatosContext (datos + Socket.io), AvisosContext (toasts)
-        ├── hooks/                  # custom hooks: useAuth, useHistorialPagos, useFiltroEstado
-        └── lib/                    # api.js, permisos.js, fechas.js, alumnos.js, planes.js, pagos.js, imagen.js
+        ├── hooks/                  # custom hooks: useAuth, useHistorialPagos, useFiltroEstado, useBuscarAlumno, useMiPerfil, useMisAsistencias, useMiRutina
+        └── lib/                    # api.js, permisos.js, fechas.js, alumnos.js, planes.js, pagos.js, rutinas.js, imagen.js
 ```
 
 ## 9. Modelo de datos (MongoDB)
@@ -381,6 +474,11 @@ gimnasio-app/
 | `fichaSalud.url` | String | Ruta a la ficha de salud (`/api/alumnos/:id/ficha?v=...`) o vacío si no la entregó. |
 | `fichaSalud.fecha` | Date | Fecha del apto físico que figura en el certificado, o `null`. |
 | `fichaSalud.vence` | Date | Un año después de `fecha`, o `null`. Copia en el alumno para que el listado avise sin bajar archivos. |
+| `rutina` | ObjectId | Rutina asignada, o `null` si todavía no tiene (GA-19). Con índice. |
+| `acceso.passwordHash` | String | Hash bcrypt de la contraseña con la que entra a la app, o vacío. **`select: false`**: no se trae en ninguna consulta salvo que se pida (GA-18). |
+| `acceso.activo` | Boolean | Si hoy puede entrar a la app. |
+| `acceso.creadoEn` | Date | Cuándo administración le dio el acceso, o `null`. |
+| `codigoQr` | String | 32 caracteres al azar que van dentro del QR. Índice único y disperso (`sparse`): los alumnos que todavía no tienen código no chocan entre sí (GA-20). |
 
 ### Colección `ingresos` (modelo `Ingreso`)
 | Campo | Tipo | Detalle |
@@ -501,19 +599,40 @@ Cuentas del personal del gimnasio (no de los alumnos).
 El primer administrador se crea con `npm run seed:admin`, a partir de las variables `ADMIN_NOMBRE`,
 `ADMIN_EMAIL` y `ADMIN_PASSWORD` (mínimo 8 caracteres). Si el email ya existe, el script no lo modifica.
 
+### Colección `rutinas` (modelo `Rutina`, GA-19)
+Catálogo de rutinas de entrenamiento. Cada alumno puede tener una asignada.
+
+| Campo | Tipo | Detalle |
+|---|---|---|
+| `nombre` | String | Obligatorio y **único** (no distingue mayúsculas). |
+| `objetivo` | String | Uno de: `general`, `fuerza`, `hipertrofia`, `tonificacion`, `resistencia`, `rehabilitacion`. |
+| `dias` | Array | Hasta 7 días. Cada día tiene `nombre` (por ejemplo "Día 1 · Empuje") y sus ejercicios. |
+| `dias[].ejercicios` | Array | Hasta 20 por día. Cada ejercicio: `nombre`, `series` (1 a 20), `repeticiones` (texto, porque puede ser "12" o "10 a 12" o "30 segundos") y `nota` opcional. |
+| `activa` | Boolean | `true` por defecto. Las rutinas no se borran: se desactivan. |
+| `createdAt`, `updatedAt` | Date | Las agrega Mongoose. |
+
+Los días y los ejercicios son **subdocumentos con `_id: false`**: son parte de la rutina, no cosas que
+se busquen o se referencien por separado, así que no necesitan identificador propio y el documento
+queda más corto.
+
+`repeticiones` se guarda como **texto y no como número** a propósito: en una rutina real se escribe
+"10 a 12", "al fallo" o "30 segundos", y un número obligaría a inventar una regla para cada caso.
+
 ## 10. API REST
 
 Todas las respuestas son JSON. Los errores tienen siempre el formato `{ "error": "mensaje" }`.
 
-Columna **Acceso**: *pública* = sin sesión; *sesión* = cualquier rol con sesión iniciada;
-*admin* = solo administración. Sin sesión, las rutas protegidas responden **401**; con un rol sin
-permiso, **403**.
+Columna **Acceso**: *pública* = sin sesión; *sesión* = cualquier rol del personal con sesión iniciada;
+*admin* = solo administración; *alumno* = solo una sesión de alumno. Sin sesión, las rutas protegidas
+responden **401**; con un rol sin permiso, **403**. Una sesión de alumno en una ruta del personal (o al
+revés) también da **403**.
 
 | Método | Ruta | Acceso | Descripción | Respuestas principales |
 |---|---|---|---|---|
 | POST | `/api/auth/login` | pública | Iniciar sesión (`email`, `password`); deja la cookie `sesion` | 200, 400, 401 (datos incorrectos), 403 (cuenta desactivada) |
 | POST | `/api/auth/logout` | pública | Cerrar sesión (borra la cookie) | 200 |
-| GET | `/api/auth/yo` | sesión | Usuario de la sesión actual | 200, 401 |
+| POST | `/api/auth/alumno/login` | pública | Iniciar sesión un alumno (`dni`, `password`); deja la cookie `sesion` por 30 días | 200, 400, 401 (datos incorrectos o sin acceso dado) |
+| GET | `/api/auth/yo` | sesión o alumno | Quién tiene la sesión actual: devuelve el empleado o el alumno según el tipo de token | 200, 401 |
 | GET | `/api/alumnos` | sesión | Lista de alumnos ordenada por apellido y nombre, con su plan | 200 |
 | POST | `/api/alumnos` | sesión | Crear alumno (`plan` obligatorio y activo; `medio` obligatorio). Registra el primer pago en el historial | 201, 400 (datos inválidos, plan inexistente/inactivo o sin medio), 409 (DNI repetido) |
 | GET | `/api/alumnos/dni/:dni` | sesión | Buscar alumno por DNI | 200, 404 |
@@ -528,8 +647,12 @@ permiso, **403**.
 | GET | `/api/alumnos/:id/foto` | sesión | Obtener la foto | 200 (imagen), 404 |
 | PUT | `/api/alumnos/:id/foto` | sesión | Subir foto (`imagen` como data URL base64) | 200, 400, 404, 413 |
 | DELETE | `/api/alumnos/:id/foto` | sesión | Quitar la foto | 200, 404 |
+| PUT | `/api/alumnos/:id/acceso` | **admin** | Darle acceso a la app o cambiarle la contraseña (`password`, mínimo 8). Le crea el código QR si no tenía | 200, 400, 403, 404 |
+| DELETE | `/api/alumnos/:id/acceso` | **admin** | Quitarle el acceso (borra la contraseña; el alumno y sus datos quedan) | 200, 400, 403, 404 |
+| POST | `/api/alumnos/:id/qr` | **admin** | Renovarle el código QR (el anterior deja de servir) | 200, 400, 403, 404 |
 | GET | `/api/ingresos` | sesión | Lista de ingresos, más recientes primero | 200 |
 | POST | `/api/ingresos` | sesión | Registrar la asistencia por `dni`; devuelve también el alumno. Buscar por nombre es del lado del cliente: se elige un alumno y se envía su DNI | 201, 400, 404 |
+| POST | `/api/ingresos/qr` | sesión | Registrar la asistencia con el `codigo` que venía en el QR. Mismas reglas y misma respuesta que por DNI | 201, 400 (código con formato que no es de la app), 404 (no hay alumno con ese código) |
 | GET | `/api/clases` | sesión | Clases (activas primero, por hora y nombre), incluidas las desactivadas | 200 |
 | POST | `/api/clases` | **admin** | Crear clase (`nombre`, `dias`, `horaInicio`, `horaFin`) | 201, 400, 403, 409 (nombre repetido) |
 | PUT | `/api/clases/:id` | **admin** | Editar clase (mismos campos + `activa`, booleano obligatorio). No hay DELETE: se desactiva | 200, 400, 403, 404, 409 |
@@ -537,6 +660,13 @@ permiso, **403**.
 | GET | `/api/planes` | sesión | Planes (activos primero, por nombre), incluidos los desactivados | 200 |
 | POST | `/api/planes` | **admin** | Crear plan (`nombre`, `duracion: { cantidad, unidad }`, `precio`, `diasAviso` y `clasesPorSemana` opcionales) | 201, 400, 403, 409 (nombre repetido) |
 | PUT | `/api/planes/:id` | **admin** | Editar plan (mismos campos + `activo`, booleano obligatorio). No hay DELETE: se desactiva | 200, 400, 403, 404, 409 |
+| GET | `/api/rutinas` | sesión | Rutinas (activas primero, por nombre), incluidas las desactivadas | 200 |
+| POST | `/api/rutinas` | **admin** | Crear rutina (`nombre`, `objetivo`, `dias`) | 201, 400, 403, 409 (nombre repetido) |
+| PUT | `/api/rutinas/:id` | **admin** | Editar rutina (mismos campos + `activa`, booleano obligatorio). No hay DELETE: se desactiva | 200, 400, 403, 404, 409 |
+| GET | `/api/rutinas/conteos` | sesión | Cuántos alumnos tiene asignada cada rutina, en un solo pedido | 200 |
+| GET | `/api/mi/perfil` | **alumno** | Sus datos: nombre, DNI, plan, turno, estado de la cuota, apto físico y su código QR | 200, 401 |
+| GET | `/api/mi/asistencias` | **alumno** | Sus últimas 40 asistencias y los totales de la semana y de los últimos 30 días | 200, 401 |
+| GET | `/api/mi/rutina` | **alumno** | La rutina que tiene asignada, o `null` | 200, 401 |
 | GET | `/api/usuarios` | **admin** | Cuentas del personal (activas primero, por nombre), sin el hash | 200, 403 |
 | POST | `/api/usuarios` | **admin** | Crear cuenta (`nombre`, `email`, `rol`, `password`) | 201, 400, 403, 409 (email repetido) |
 | PUT | `/api/usuarios/:id` | **admin** | Editar `nombre`, `email`, `rol` y `activo` (booleano, obligatorio) | 200, 400 (datos inválidos o cambio sobre la propia cuenta), 403, 404, 409 (email repetido o último admin) |
@@ -710,6 +840,29 @@ puede anular, con confirmación) y *reconocer antes que recordar* (todos los med
 La ilustración es un SVG propio con datos ficticios; se puede reemplazar por una foto real del
 gimnasio sin cambiar el resto de la pantalla.
 
+Desde GA-18 el formulario empieza con la pregunta **"¿Quién sos?"**, con dos opciones: *Trabajo acá*
+y *Soy alumno*. Según la elegida cambia el primer campo (email o DNI) y a qué ruta se envía.
+
+Se usaron **dos `radio` nativos** con aspecto de botones, y no el patrón de pestañas con `role="tab"`.
+La guía de patrones web dice que las pestañas son para mostrar una parte u otra de la misma pantalla,
+no para elegir entre dos caminos: con radios, el teclado se mueve con las flechas, el lector de
+pantalla dice "opción 1 de 2" y el valor viaja en el formulario, sin escribir nada de JavaScript.
+
+### Pantallas del alumno (GA-18)
+
+- **Diseñadas para el celular primero.** El alumno entra desde su teléfono, en la puerta del gimnasio:
+  una sola columna, un menú fijo abajo con tres destinos y nada más.
+- **Layout propio** (`LayoutAlumno`), separado del `Layout` del personal. No comparte el menú lateral,
+  ni los avisos de conexión, ni el `DatosProvider`: el alumno no necesita la lista de alumnos ni los
+  pagos, así que no se descargan.
+- **El QR es lo primero que se ve.** Es a lo que el alumno entra el 90 % de las veces, así que está
+  arriba de todo, grande, con el nombre y el DNI debajo para que en el mostrador puedan confirmar que
+  es él, y con el aviso "Si no lo lee, subí el brillo de la pantalla".
+- El perfil se pide **una sola vez** en el layout y se reparte a las tres pantallas con
+  `useOutletContext`, en lugar de que cada una lo vuelva a pedir.
+- Las dos librerías del QR (`qrcode` para dibujarlo y `jsqr` para leerlo) se cargan con `React.lazy`,
+  o sea **solo cuando hacen falta**: pesan 24 KB y 133 KB, y quien entra a ver su rutina no las baja.
+
 ## 12. Seguridad
 
 - La URI de MongoDB (con usuario y contraseña) se guarda en la variable de entorno `MONGO_URI`, en el
@@ -743,6 +896,21 @@ gimnasio sin cambiar el resto de la pantalla.
   `/api/usuarios` en `server.js` (`requireAuth` + `requireRol('administracion')`), así una ruta nueva
   del router no puede quedar desprotegida por olvido. La contraseña se cambia por una ruta aparte, y
   `activo` se exige como booleano (el texto `"false"` no cuenta como verdadero).
+
+### Acceso de los alumnos (GA-18 y GA-20)
+- **La contraseña del alumno se guarda igual que la del personal**: hash de bcrypt, mínimo 8
+  caracteres, campo `select: false` y borrado de la respuesta en el `toJSON` del modelo, para que no
+  pueda salir por descuido en ninguna ruta.
+- **Login sin pistas, también acá**: mismo mensaje y mismo tiempo de respuesta si el DNI no existe, si
+  la contraseña está mal o si todavía no le dieron acceso.
+- **El token de alumno no sirve para la API del personal.** `requireAuth` mira el campo `tipo` y
+  rechaza con 403 los tokens de alumno, aunque la firma sea válida.
+- **El QR no lleva datos del alumno**: es un código al azar de 32 caracteres (16 bytes de
+  `crypto.randomBytes`). Una foto del QR no revela el DNI ni el nombre, y si un alumno pierde el
+  celular, administración le renueva el código y el anterior deja de servir.
+- **La cámara solo se enciende cuando se abre el escáner** y se apaga al cerrarlo (se detienen las
+  pistas del stream). La imagen **no sale del navegador**: se analiza en la misma computadora y nunca
+  se envía al servidor; al servidor solo viaja el texto del código leído.
 - **Fotos:** se sirven con `Cache-Control: private`, para que ningún caché compartido las guarde.
 - **Limitación conocida:** cerrar sesión borra la cookie, pero el token sigue siendo válido hasta que
   vence (12 h). Lo atenúan la cookie `httpOnly` y que desactivar la cuenta corta el acceso en el
@@ -1016,6 +1184,57 @@ se probó).
 | Marcar la asistencia con un clic en la lista de la clase | ✅ el alumno queda tildado, el contador pasa a "4 de 5" y aparece en las asistencias del día |
 | Alumno con plan de 1 clase que ya vino 4 veces | ✅ aviso en ámbar "Va 4 clases esta semana y el plan cubre 1" (no bloquea) |
 
+### Acceso de los alumnos (GA-18, 4/12/2026)
+
+29 comprobaciones automáticas contra la API (script `probar-ga18.mjs`), todas en verde:
+
+| Qué se probó | Resultado |
+|---|---|
+| `PUT /api/alumnos/:id/acceso` con una contraseña de 8 caracteres o más | ✅ 200, y el alumno queda con `acceso.activo` |
+| La respuesta nunca trae `acceso.passwordHash` | ✅ en el listado, en la ficha y al dar el acceso |
+| Contraseña de menos de 8 caracteres, o vacía | ✅ 400 con el mensaje |
+| `POST /api/auth/alumno/login` con DNI y contraseña correctos | ✅ 200 y cookie `sesion` |
+| DNI escrito con puntos ("99.000.011") | ✅ 200: se normaliza igual que en el alta |
+| Contraseña incorrecta · DNI inexistente · alumno sin acceso dado | ✅ 401 con el mismo mensaje en los tres casos |
+| Con la cookie de alumno: `GET /api/alumnos`, `/api/pagos`, `/api/usuarios`, `/api/planes` | ✅ 403 en todas |
+| Con la cookie del personal: `GET /api/mi/perfil` | ✅ 403 |
+| `GET /api/mi/perfil`, `/api/mi/asistencias`, `/api/mi/rutina` con sesión de alumno | ✅ 200 con sus datos y solo los suyos |
+| `DELETE /api/alumnos/:id/acceso` y volver a entrar | ✅ 200 y después 401: la contraseña dejó de servir |
+| En pantalla: entrar como alumna, recorrer las tres secciones y cerrar sesión | ✅ |
+| En pantalla: dar acceso desde el listado, con contraseña corta y con una válida | ✅ el error aparece debajo del campo; al darlo, aviso y el ícono queda en verde |
+
+### Rutinas (GA-19, 4/12/2026)
+
+20 comprobaciones automáticas (`probar-ga19.mjs`), todas en verde:
+
+| Qué se probó | Resultado |
+|---|---|
+| `POST /api/rutinas` con días y ejercicios | ✅ 201 |
+| Rutina sin nombre, sin días, con un objetivo inventado, con series fuera de 1 a 20 | ✅ 400 con el mensaje de cada caso |
+| Nombre repetido (con otras mayúsculas) | ✅ 409 |
+| `PUT /api/rutinas/:id` con `activa: false` | ✅ 200 |
+| `POST` y `PUT` con la cookie de recepción | ✅ 403 |
+| `GET /api/rutinas/conteos` | ✅ devuelve cuántos alumnos tiene cada rutina en un solo pedido |
+| Asignarle una rutina a un alumno desde su ficha y verla en `/api/mi/rutina` | ✅ la misma rutina |
+| En pantalla: Ajustes → Rutinas, desplegar los ejercicios, y la rutina en el celular de la alumna | ✅ |
+
+### Ingreso con QR (GA-20, 4/12/2026)
+
+11 comprobaciones automáticas (`probar-ga20.mjs`), todas en verde:
+
+| Qué se probó | Resultado |
+|---|---|
+| `POST /api/ingresos/qr` con el código de un alumno | ✅ 201, y la asistencia queda igual que por DNI |
+| El mismo código dos veces el mismo día | ✅ 200 avisando que ya estaba registrada (igual que por DNI) |
+| Código con formato que no es de la app (un texto cualquiera, un DNI) | ✅ 400 "Ese código QR no es de la app del gimnasio." |
+| Código con el formato correcto pero de nadie | ✅ 404 |
+| `POST /api/alumnos/:id/qr`: el código anterior deja de servir | ✅ 404 con el viejo, 201 con el nuevo |
+| El QR que dibuja la app, leído por el lector | ✅ el lector devuelve exactamente el mismo código (se probó pasándole los píxeles del QR generado, sin cámara) |
+
+> La cámara de verdad, con un celular enfrente, la tiene que probar el equipo en el gimnasio: no se
+> puede automatizar. El camino de los datos (dibujar el QR → leerlo → registrar la asistencia) sí
+> quedó probado entero.
+
 ## 16. Evolución del proyecto y problemas resueltos
 
 ### Versión inicial (repositorio aparte `backend1-gim` en GitHub)
@@ -1063,6 +1282,13 @@ Problemas encontrados (o riesgos previstos) durante el desarrollo y cómo se res
 - Pruebas automatizadas (por ejemplo, con Vitest y Supertest).
 - Bloquear o advertir el ingreso con cuota vencida según lo que decida el gimnasio.
 - Exportar datos a Excel o PDF.
+- **El alumno no puede cambiar su propia contraseña**: se la cambia administración. Es lo acordado
+  para esta entrega, pero es lo primero que pediría un alumno real.
+- **Un alumno, una rutina.** No hay historial de rutinas anteriores ni fecha de revisión.
+- **El escáner necesita permiso de cámara y HTTPS** (o `localhost`). En el gimnasio funciona porque la
+  app está publicada con HTTPS, pero la primera vez hay que aceptar el permiso en esa computadora.
+- **No queda registrado si una asistencia se marcó por QR, por DNI o desde la lista de la clase.**
+  Sería un campo más en `ingresos` y permitiría medir cuánto se usa el QR.
 
 ## 18. Conclusiones
 

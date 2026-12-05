@@ -1,11 +1,12 @@
 # GimnasioApp
 
-App web para administrar el gimnasio: alumnos, cuotas, asistencias (por DNI, por nombre o marcando la lista de la clase), clases, fichas de salud y estadísticas.
+App web para administrar el gimnasio: alumnos, cuotas, asistencias (por DNI, por nombre, marcando la lista de la clase o escaneando el QR del alumno), clases, rutinas, fichas de salud y estadísticas. Los alumnos tienen su propia sección en el celular, con su carnet QR, su rutina y sus asistencias.
 
 - **Backend:** Node + Express 5 + MongoDB Atlas (Mongoose). Socket.io solo avisa cambios para que las pantallas abiertas se actualicen solas.
 - **Frontend:** React + Vite + Tailwind CSS 4.
 - **Una sola URL:** en producción, Express sirve la API (`/api/...`) y el frontend compilado (`frontend/dist`).
 - **Inicio de sesión con rol:** recepción o administración. La sesión es un JWT en una cookie httpOnly; la API controla los permisos (401 sin sesión, 403 sin permiso).
+- **Dos tipos de sesión:** el personal entra con email y el alumno con su DNI. El token lleva un campo `tipo`, y cada lado de la API tiene su middleware: una sesión de alumno en una ruta del personal da 403, y al revés también.
 
 ```
 gimnasio-app/
@@ -13,20 +14,20 @@ gimnasio-app/
 ├── backend/            # API Express
 │   ├── server.js
 │   ├── .env            # NO se sube a git (ver .env.example)
-│   ├── scripts/        # crearAdmin.js (seed del primer administrador), vincularIngresos.js y migrarPlanes.js (migraciones), seedDemo.js + pdfApto.js (datos de demostración)
+│   ├── scripts/        # crearAdmin.js (seed del primer administrador), vincularIngresos.js y migrarPlanes.js (migraciones), seedDemo.js + pdfApto.js + seedRutinas.js (datos de demostración)
 │   └── src/
 │       ├── config/      # db.js, auth.js (JWT y cookie)
-│       ├── middlewares/ # auth.js: requireAuth, requireRol
-│       ├── dao/models/  # Alumno, Ingreso, Foto, Plan, Usuario
-│       ├── routes/      # auth, alumnos, ingresos, planes, clases y usuarios (.router.js)
+│       ├── middlewares/ # auth.js: requireAuth, requireRol, requireAlumno
+│       ├── dao/models/  # Alumno, Ingreso, Foto, Plan, Pago, Clase, FichaSalud, Rutina, Usuario
+│       ├── routes/      # auth, alumnos, ingresos, planes, clases, rutinas, pagos, mi y usuarios (.router.js)
 │       └── utils/       # vencimiento.js: cálculo del vencimiento según el plan
 ├── frontend/           # React
 │   └── src/
-│       ├── pages/       # Inicio, Panel, Asistencia, Alumnos, Pagos, Estadísticas, Planes, Clases, Personal
+│       ├── pages/       # Inicio, Panel, Asistencia, Alumnos, Pagos, Estadísticas, Planes, Clases, Rutinas, Personal + alumno/ (carnet, rutina, asistencias)
 │       ├── components/  # Layout, RutaProtegida, formularios, ui
 │       ├── context/     # sesión (AuthContext), datos compartidos y avisos
-│       ├── hooks/       # useAuth
-│       └── lib/         # api, permisos, fechas, planes, imágenes
+│       ├── hooks/       # useAuth, useMiPerfil, useMisAsistencias, useMiRutina, …
+│       └── lib/         # api, permisos, fechas, planes, rutinas, imágenes
 ```
 
 ## Trabajar en tu computadora
@@ -64,7 +65,11 @@ La app abre en el **Inicio** (`/ingresar`): ingresá con el email y la contrase�
 - La ficha de salud (apto físico) es un PDF o una foto de hasta 4 MB, guardada en la colección `fichasaluds`. Es opcional al dar de alta; vale un año desde la fecha del certificado, y el Panel y Alumnos avisan a quién le falta o se le venció.
 - Una **clase** es un turno fijo (nombre, días y horario), con su propia sección en el menú. Cada alumno puede anotarse en una y, en Asistencia, se lo marca como **presente** con un clic en la lista de la clase que está pasando.
 - Un **plan** puede cubrir 1, 2, 3… clases por semana o ser libre: si el alumno se pasa, se avisa al registrarlo, pero no se lo bloquea.
-- Para la demo: `npm run seed:demo --prefix backend -- --aplicar` carga 20 alumnos ficticios (DNI `99xxxxxx`) con asistencias, pagos y fichas; `-- --borrar --aplicar` los saca.
+- Los alumnos entran a la app con su **DNI y una contraseña que les pone administración** (mínimo 8 caracteres), desde el botón "Soy alumno" del Inicio. El acceso se da y se quita desde el listado de Alumnos; quitarlo solo borra la contraseña. La sesión del alumno dura 30 días, porque entra al gimnasio varias veces por semana.
+- El alumno **solo lee** lo suyo: su carnet con el QR, su rutina y sus asistencias. No puede cambiar nada ni ver a otros alumnos.
+- El **QR** lleva un código al azar de 32 caracteres, no el DNI: una foto del QR no revela nada, y administración puede renovarlo si el alumno pierde el celular. El alumno muestra el QR y recepción lo escanea con la cámara; escanear registra exactamente la misma asistencia que escribir el DNI.
+- Una **rutina** es un catálogo que arma administración (hasta 7 días con hasta 20 ejercicios cada uno) y se le asigna una a cada alumno. Es opcional, y las rutinas no se borran: se desactivan.
+- Para la demo: `npm run seed:demo --prefix backend -- --aplicar` carga 20 alumnos ficticios (DNI `99xxxxxx`) con asistencias, pagos y fichas; `npm run seed:rutinas --prefix backend -- --aplicar` agrega 3 rutinas de ejemplo y las reparte entre ellos. Los dos se deshacen con `-- --borrar --aplicar`.
 
 ## Roles
 
@@ -75,7 +80,9 @@ La app abre en el **Inicio** (`/ingresar`): ingresá con el email y la contrase�
 | Ver el historial de pagos | ✔ | ✔ |
 | Anular el último pago de un alumno | — | ✔ |
 | Elegir el plan de un alumno y ver los precios | ✔ | ✔ |
-| Ajustes → Planes y Clases: crear, editar, activar/desactivar | — | ✔ |
+| Ajustes → Planes, Clases y Rutinas: crear, editar, activar/desactivar | — | ✔ |
+| Asignarle una rutina a un alumno desde su ficha | ✔ | ✔ |
+| Dar o quitarle a un alumno el acceso a la app, y renovarle el QR | — | ✔ |
 | Eliminar alumnos | — | ✔ |
 | Estadísticas | — | ✔ |
 | Ajustes → Personal: crear, editar, activar/desactivar cuentas y cambiar contraseñas | — | ✔ |
@@ -85,13 +92,14 @@ Nadie puede cambiar su propio rol ni desactivarse, y siempre queda al menos un a
 
 ## API
 
-Todas las rutas `/api` piden sesión, salvo login y logout. Sin sesión → **401**; sin permiso → **403**.
+Todas las rutas `/api` piden sesión, salvo los dos login y el logout. Sin sesión → **401**; sin permiso → **403**. Una sesión de alumno en una ruta del personal (o al revés) también da **403**.
 
 | Método | Ruta | Qué hace |
 |---|---|---|
 | POST | `/api/auth/login` | Iniciar sesión (`email, password`); deja la cookie `sesion` |
 | POST | `/api/auth/logout` | Cerrar sesión (borra la cookie) |
-| GET | `/api/auth/yo` | Usuario de la sesión actual |
+| POST | `/api/auth/alumno/login` | Iniciar sesión un alumno (`dni, password`) |
+| GET | `/api/auth/yo` | Quién tiene la sesión actual (empleado o alumno, según el token) |
 | GET | `/api/alumnos` | Lista de alumnos (orden: apellido, nombre) |
 | POST | `/api/alumnos` | Crear alumno (`nombre, apellido, dni, email, fechaPago, plan, medio`); registra el primer pago |
 | GET | `/api/alumnos/dni/:dni` | Buscar por DNI |
@@ -102,8 +110,11 @@ Todas las rutas `/api` piden sesión, salvo login y logout. Sin sesión → **40
 | POST | `/api/pagos/:id/anular` | Anular el último pago del alumno (solo administración) |
 | GET / PUT / DELETE | `/api/alumnos/:id/foto` | Ver / subir (`imagen` en base64) / quitar foto |
 | GET / PUT / DELETE | `/api/alumnos/:id/ficha` | Ver / subir (`archivo` en base64 + `fecha` del apto) / quitar la ficha de salud |
+| PUT / DELETE | `/api/alumnos/:id/acceso` | Dar o cambiar la contraseña de la app / quitarle el acceso — **solo administración** |
+| POST | `/api/alumnos/:id/qr` | Renovarle el código QR — **solo administración** |
 | GET | `/api/ingresos` | Lista de asistencias (más recientes primero) |
 | POST | `/api/ingresos` | Registrar la asistencia (`dni`); devuelve también el alumno |
+| POST | `/api/ingresos/qr` | Registrar la asistencia con el `codigo` del QR (mismas reglas que por DNI) |
 | GET | `/api/clases` | Clases o turnos (cualquier rol) |
 | POST | `/api/clases` | Crear clase (`nombre, dias, horaInicio, horaFin`) — **solo administración** |
 | PUT | `/api/clases/:id` | Editar clase (mismos campos + `activa`) — **solo administración** |
@@ -111,6 +122,9 @@ Todas las rutas `/api` piden sesión, salvo login y logout. Sin sesión → **40
 | GET | `/api/planes` | Planes de cuota (cualquier rol) |
 | POST | `/api/planes` | Crear plan (`nombre, duracion: { cantidad, unidad }, precio, diasAviso, clasesPorSemana`) — **solo administración** |
 | PUT | `/api/planes/:id` | Editar plan (mismos campos + `activo`) — **solo administración** |
+| GET | `/api/rutinas` | Rutinas (cualquier rol); `/api/rutinas/conteos` dice cuántos alumnos tiene cada una |
+| POST / PUT | `/api/rutinas` y `/api/rutinas/:id` | Crear o editar rutina (`nombre, objetivo, dias`; al editar, también `activa`) — **solo administración** |
+| GET | `/api/mi/perfil`, `/api/mi/asistencias`, `/api/mi/rutina` | Lo que ve el alumno de sí mismo — **solo sesión de alumno** |
 | GET | `/api/usuarios` | Cuentas del personal — **solo administración** (igual que las tres siguientes) |
 | POST | `/api/usuarios` | Crear cuenta (`nombre, email, rol, password`) |
 | PUT | `/api/usuarios/:id` | Editar cuenta (`nombre, email, rol, activo`) |
