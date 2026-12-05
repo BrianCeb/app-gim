@@ -24,6 +24,7 @@ import usuariosRouter from './src/routes/usuarios.router.js';
 import planesRouter from './src/routes/planes.router.js';
 import clasesRouter from './src/routes/clases.router.js';
 import pagosRouter from './src/routes/pagos.router.js';
+import rutinasRouter from './src/routes/rutinas.router.js';
 import miRouter from './src/routes/mi.router.js';
 
 // 🔧 configuración base
@@ -80,6 +81,8 @@ app.use('/api/ingresos', requireAuth, ingresosRouter);
 app.use('/api/planes', requireAuth, planesRouter);
 // Clases (turnos): mismo criterio que los planes
 app.use('/api/clases', requireAuth, clasesRouter);
+// Rutinas (GA-19): mismo criterio que los planes y las clases
+app.use('/api/rutinas', requireAuth, rutinasRouter);
 // Pagos: anular es solo para administración (se controla en el router). El historial está en /api/alumnos/:id/pagos
 app.use('/api/pagos', requireAuth, pagosRouter);
 // Cuentas del personal: todo el router es solo para administración

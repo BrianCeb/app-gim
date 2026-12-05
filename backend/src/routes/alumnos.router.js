@@ -5,6 +5,7 @@ import Foto from '../dao/models/Foto.js';
 import FichaSalud from '../dao/models/FichaSalud.js';
 import Plan from '../dao/models/Plan.js';
 import Clase from '../dao/models/Clase.js';
+import Rutina from '../dao/models/Rutina.js';
 import Pago, { MEDIOS_PAGO } from '../dao/models/Pago.js';
 import { calcularVencimiento, sumarDuracion } from '../utils/vencimiento.js';
 import { requireRol } from '../middlewares/auth.js';
@@ -67,6 +68,19 @@ async function buscarClase(claseId, claseActualId = null) {
         return { error: `La clase "${clase.nombre}" ya no se dicta. Elegí otra.` };
     }
     return { clase };
+}
+
+// Busca la rutina elegida (GA-19). Devuelve { rutina } (null si el alumno no tiene) o { error }.
+// Una rutina desactivada solo se acepta si es la que el alumno ya tenía
+async function buscarRutina(rutinaId, rutinaActualId = null) {
+    if (!rutinaId) return { rutina: null };
+    const rutina = mongoose.isValidObjectId(rutinaId) ? await Rutina.findById(rutinaId) : null;
+    if (!rutina) return { error: 'La rutina elegida no existe.' };
+    const esLaActual = rutinaActualId && String(rutinaActualId) === String(rutina._id);
+    if (!rutina.activa && !esLaActual) {
+        return { error: `La rutina "${rutina.nombre}" ya no se usa. Elegí otra.` };
+    }
+    return { rutina };
 }
 
 // Fecha de hoy en Argentina, a medianoche UTC (mismo formato en que se guardan las fechas de pago)
@@ -196,11 +210,16 @@ router.post('/', async (req, res) => {
         const { clase, error: errorClase } = await buscarClase(req.body.clase);
         if (errorClase) return res.status(400).json({ error: errorClase });
 
+        // La rutina también es opcional: en el alta puede que el profe todavía no se la haya armado
+        const { rutina, error: errorRutina } = await buscarRutina(req.body.rutina);
+        if (errorRutina) return res.status(400).json({ error: errorRutina });
+
         // Alta: no hay vencimiento anterior, el período cuenta desde la fecha de pago
         const nuevoAlumno = new Alumno({
             ...datos,
             plan: plan._id,
             clase: clase?._id ?? null,
+            rutina: rutina?._id ?? null,
             fechaVencimiento: calcularVencimiento({ fechaPago: datos.fechaPago, duracion: plan.duracion })
         });
 
@@ -293,8 +312,13 @@ router.put('/:id', async (req, res) => {
         const { clase, error: errorClase } = await buscarClase(claseEnviada, alumno.clase);
         if (errorClase) return res.status(400).json({ error: errorClase });
 
+        // Igual que la clase: si no se envía el campo queda la que tenía, y vacío se la saca
+        const rutinaEnviada = Object.hasOwn(req.body, 'rutina') ? req.body.rutina : alumno.rutina;
+        const { rutina, error: errorRutina } = await buscarRutina(rutinaEnviada, alumno.rutina);
+        if (errorRutina) return res.status(400).json({ error: errorRutina });
+
         const cambioFechaPago = datos.fechaPago.getTime() !== alumno.fechaPago.getTime();
-        Object.assign(alumno, datos, { plan: plan._id, clase: clase?._id ?? null });
+        Object.assign(alumno, datos, { plan: plan._id, clase: clase?._id ?? null, rutina: rutina?._id ?? null });
         if (cambioFechaPago) {
             alumno.fechaVencimiento = sumarDuracion(datos.fechaPago, plan.duracion);
         }

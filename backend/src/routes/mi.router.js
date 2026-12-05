@@ -1,5 +1,7 @@
 import express from 'express';
 import Ingreso from '../dao/models/Ingreso.js';
+// Se importa para que el modelo quede registrado en Mongoose antes de hacer populate('rutina')
+import '../dao/models/Rutina.js';
 
 /* ===============================
    🎒 /api/mi/* — la sección del alumno (GA-18)
@@ -87,6 +89,23 @@ router.get('/asistencias', async (req, res) => {
     } catch (error) {
         console.error('Error al obtener las asistencias del alumno:', error);
         res.status(500).json({ error: 'Error al obtener tus asistencias' });
+    }
+});
+
+/* ===============================
+   🏋️ MI RUTINA
+   La rutina que le armó el profe. Se devuelve sola (no dentro del perfil) porque es lo más
+   pesado de todo: así la pantalla del carnet no baja los ejercicios que no va a mostrar.
+================================= */
+router.get('/rutina', async (req, res) => {
+    try {
+        await req.alumno.populate('rutina');
+        // 200 con null, no 404: "todavía no tenés rutina" es una respuesta normal, no un error.
+        // La pantalla lo explica con un mensaje
+        res.json(req.alumno.rutina ?? null);
+    } catch (error) {
+        console.error('Error al obtener la rutina del alumno:', error);
+        res.status(500).json({ error: 'Error al obtener tu rutina' });
     }
 });
 
