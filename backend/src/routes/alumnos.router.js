@@ -1,6 +1,6 @@
 import express from 'express';
 import mongoose from 'mongoose';
-import Alumno from '../dao/models/Alumno.js';
+import Alumno, { PASSWORD_MIN } from '../dao/models/Alumno.js';
 import Foto from '../dao/models/Foto.js';
 import FichaSalud from '../dao/models/FichaSalud.js';
 import Plan from '../dao/models/Plan.js';
@@ -519,6 +519,78 @@ router.delete('/:id/ficha', async (req, res) => {
         res.json(alumno);
     } catch (error) {
         responderError(res, error, 'Error al eliminar la ficha de salud');
+    }
+});
+
+/* ===============================
+   🎒 ACCESO DEL ALUMNO A LA APP (GA-18)
+   Solo administración da, cambia o quita el acceso, igual que con las cuentas del personal.
+   El alumno después entra con su DNI y esta contraseña en /ingresar → "Soy alumno".
+================================= */
+
+// Dar acceso por primera vez o cambiarle la contraseña
+router.put('/:id/acceso', requireRol('administracion'), async (req, res) => {
+    try {
+        const password = String(req.body?.password ?? '');
+        if (password.length < PASSWORD_MIN) {
+            return res.status(400).json({ error: `La contraseña debe tener al menos ${PASSWORD_MIN} caracteres.` });
+        }
+
+        const alumno = await Alumno.findById(req.params.id);
+        if (!alumno) return res.status(404).json({ error: 'Alumno no encontrado' });
+
+        alumno.acceso = {
+            passwordHash: await Alumno.hashearPassword(password),
+            activo: true,
+            // Se guarda la fecha del primer acceso; cambiar la contraseña después no la toca
+            creadoEn: alumno.acceso?.creadoEn ?? new Date()
+        };
+
+        // El código del QR se crea junto con el acceso: el alumno lo necesita el primer día.
+        // Si ya lo tenía (por ejemplo, le reactivan el acceso), se respeta el que estaba
+        if (!alumno.codigoQr) {
+            alumno.codigoQr = Alumno.generarCodigoQr();
+        }
+
+        await alumno.save();
+        await alumno.populate('plan', CAMPOS_PLAN);
+
+        avisarCambio(req);
+        res.json(alumno);
+    } catch (error) {
+        responderError(res, error, 'Error al dar acceso al alumno');
+    }
+});
+
+// Quitarle el acceso. El acceso se desactiva, no se borra (misma regla que el personal):
+// se conserva la contraseña, así que volver a activarlo es escribir una nueva y nada más
+router.delete('/:id/acceso', requireRol('administracion'), async (req, res) => {
+    try {
+        const alumno = await conPlan(
+            Alumno.findByIdAndUpdate(req.params.id, { 'acceso.activo': false }, { new: true })
+        );
+        if (!alumno) return res.status(404).json({ error: 'Alumno no encontrado' });
+
+        avisarCambio(req);
+        res.json(alumno);
+    } catch (error) {
+        responderError(res, error, 'Error al quitar el acceso del alumno');
+    }
+});
+
+// Código del QR nuevo: se usa si el alumno perdió el celular o alguien le sacó una foto al QR.
+// El anterior deja de servir en el momento, porque el código viejo ya no está en ningún alumno
+router.post('/:id/qr', requireRol('administracion'), async (req, res) => {
+    try {
+        const alumno = await conPlan(
+            Alumno.findByIdAndUpdate(req.params.id, { codigoQr: Alumno.generarCodigoQr() }, { new: true })
+        );
+        if (!alumno) return res.status(404).json({ error: 'Alumno no encontrado' });
+
+        avisarCambio(req);
+        res.json(alumno);
+    } catch (error) {
+        responderError(res, error, 'Error al generar el código QR');
     }
 });
 
