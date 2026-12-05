@@ -90,14 +90,16 @@ export default function AlumnosPage() {
                 <Pencil className="size-4.5" />
             </BotonIcono>
             {/* Dar acceso a la app es de administración, igual que las cuentas del personal.
-                El ícono se pinta en verde cuando el alumno ya entra, para verlo en el listado */}
+                El ícono se pinta en verde cuando el alumno ya entra, para verlo en el listado.
+                El color va en el ícono y no en el botón: el botón ya trae text-slate-500, y entre
+                dos clases de color de Tailwind no gana la que se escribe después sino la que está
+                después en la hoja de estilos */}
             {puedeAdministrar && (
                 <BotonIcono
-                    etiqueta={alumno.acceso?.activo ? 'Acceso a la app (activo)' : 'Dar acceso a la app'}
+                    etiqueta={alumno.acceso?.activo ? 'Acceso a la app: activo' : 'Dar acceso a la app'}
                     onClick={() => setDandoAcceso(alumno)}
-                    className={alumno.acceso?.activo ? 'text-emerald-600' : ''}
                 >
-                    <Smartphone className="size-4.5" />
+                    <Smartphone className={`size-4.5 ${alumno.acceso?.activo ? 'text-emerald-600' : ''}`} />
                 </BotonIcono>
             )}
             {puedeEliminar && (

@@ -22,6 +22,10 @@ export default function EscanerQr({ onLeido, onCerrar }) {
     const canvasRef = useRef(null);
     const [error, setError] = useState('');
     const [listo, setListo] = useState(false);
+    // La primera vez, Chrome pregunta si puede usar la cámara con un cartel suyo, arriba de
+    // todo. Hasta que no se conteste, getUserMedia no responde y acá no pasa nada: si tarda,
+    // se explica qué está esperando en vez de dejar "Encendiendo la cámara…" para siempre
+    const [tarda, setTarda] = useState(false);
 
     useEffect(() => {
         // Variables del efecto, no del componente: no se dibujan en pantalla y cambiarlas
@@ -98,11 +102,13 @@ export default function EscanerQr({ onLeido, onCerrar }) {
         }
 
         empezar();
+        const aviso = setTimeout(() => !cancelado && setTarda(true), 4000);
 
         // Limpieza: al cerrar el modal se corta el bucle y se apaga la cámara.
         // Sin esto la luz de la cámara quedaría prendida
         return () => {
             cancelado = true;
+            clearTimeout(aviso);
             if (cuadro) cancelAnimationFrame(cuadro);
             stream?.getTracks().forEach((t) => t.stop());
         };
@@ -130,10 +136,16 @@ export default function EscanerQr({ onLeido, onCerrar }) {
                         <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
                             <div className="size-48 rounded-xl border-4 border-white/70" />
                         </div>
-                        {!listo && <p className="absolute inset-0 flex items-center justify-center text-sm text-white">Encendiendo la cámara…</p>}
+                        {!listo && (
+                            <p className="absolute inset-0 flex items-center justify-center px-6 text-center text-sm text-white">
+                                {tarda
+                                    ? 'El navegador está pidiendo permiso para usar la cámara: aceptalo en el cartel de arriba.'
+                                    : 'Encendiendo la cámara…'}
+                            </p>
+                        )}
                     </div>
                     <p aria-live="polite" className="mt-3 text-center text-sm text-slate-500">
-                        Poné el código del celular del alumno dentro del recuadro.
+                        {listo ? 'Poné el código del celular del alumno dentro del recuadro.' : 'Esperando la cámara…'}
                     </p>
                 </>
             )}
