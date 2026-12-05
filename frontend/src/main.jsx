@@ -18,6 +18,7 @@ import PagosPage from './pages/PagosPage';
 import PersonalPage from './pages/PersonalPage';
 import PlanesPage from './pages/PlanesPage';
 import ClasesPage from './pages/ClasesPage';
+import RutinasPage from './pages/RutinasPage';
 import { Cargando, EstadoVacio } from './components/ui';
 import './index.css';
 
@@ -97,6 +98,16 @@ createRoot(document.getElementById('root')).render(
                             {/* Las clases las ve cualquier rol (recepción necesita los turnos);
                                 crear y editar sigue siendo solo de administración, en la propia pantalla */}
                             <Route path="/clases" element={<ClasesPage />} />
+                            {/* Rutinas (GA-19): tercera pestaña de Ajustes. Va acá y no como sección
+                                propia del menú porque la barra del celular ya llega a 7 ítems */}
+                            <Route
+                                path="/rutinas"
+                                element={
+                                    <RutaProtegida permiso="rutinas">
+                                        <RutinasPage />
+                                    </RutaProtegida>
+                                }
+                            />
                             <Route
                                 path="/personal"
                                 element={

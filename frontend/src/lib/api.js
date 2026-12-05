@@ -44,6 +44,8 @@ export const api = {
     // La sección del alumno: solo ve lo suyo, así que ninguna de estas rutas lleva un id
     miPerfil: () => pedir('/api/mi/perfil'),
     misAsistencias: () => pedir('/api/mi/asistencias'),
+    // Devuelve null si todavía no le asignaron ninguna
+    miRutina: () => pedir('/api/mi/rutina'),
 
     alumnos: () => pedir('/api/alumnos'),
     // El alta es el primer pago: datos incluye plan y medio de pago (HU 12)
@@ -81,6 +83,13 @@ export const api = {
     clases: () => pedir('/api/clases'),
     crearClase: (datos) => pedir('/api/clases', { method: 'POST', body: datos }),
     editarClase: (id, datos) => pedir(`/api/clases/${id}`, { method: 'PUT', body: datos }),
+
+    // Rutinas (GA-19): verlas, cualquiera del personal; crear y editar, solo administración
+    rutinas: () => pedir('/api/rutinas'),
+    crearRutina: (datos) => pedir('/api/rutinas', { method: 'POST', body: datos }),
+    editarRutina: (id, datos) => pedir(`/api/rutinas/${id}`, { method: 'PUT', body: datos }),
+    // { idDeLaRutina: cuántos alumnos la tienen }
+    conteosRutinas: () => pedir('/api/rutinas/conteos'),
 
     // Anular un pago (solo administración y solo el último del alumno; si no, la API responde 403 o 409)
     anularPago: (id) => pedir(`/api/pagos/${id}/anular`, { method: 'POST' }),

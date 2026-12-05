@@ -11,6 +11,7 @@ export function DatosProvider({ children }) {
     const [ingresos, setIngresos] = useState([]);
     const [planes, setPlanes] = useState([]);
     const [clases, setClases] = useState([]);
+    const [rutinas, setRutinas] = useState([]);
     const [cargando, setCargando] = useState(true);
     const [error, setError] = useState(null);
 
@@ -30,16 +31,20 @@ export function DatosProvider({ children }) {
         setClases(await api.clases());
     }, []);
 
+    const recargarRutinas = useCallback(async () => {
+        setRutinas(await api.rutinas());
+    }, []);
+
     const recargarTodo = useCallback(async () => {
         setError(null);
         try {
-            await Promise.all([recargarAlumnos(), recargarIngresos(), recargarPlanes(), recargarClases()]);
+            await Promise.all([recargarAlumnos(), recargarIngresos(), recargarPlanes(), recargarClases(), recargarRutinas()]);
         } catch (err) {
             setError(err.message);
         } finally {
             setCargando(false);
         }
-    }, [recargarAlumnos, recargarIngresos, recargarPlanes, recargarClases]);
+    }, [recargarAlumnos, recargarIngresos, recargarPlanes, recargarClases, recargarRutinas]);
 
     useEffect(() => {
         recargarTodo();
@@ -57,6 +62,11 @@ export function DatosProvider({ children }) {
             recargarPlanes().catch(() => {});
             recargarAlumnos().catch(() => {});
         });
+        // Si una rutina se desactiva, cambia lo que se puede elegir en la ficha del alumno
+        socket.on('rutinas:cambio', () => {
+            recargarRutinas().catch(() => {});
+            recargarAlumnos().catch(() => {});
+        });
         // Si se cortó la conexión y volvió, puede haberse perdido algún aviso
         socket.io.on('reconnect', recargarTodo);
         // El servidor rechaza el socket si la sesión ya no es válida (venció o desactivaron la cuenta).
@@ -67,7 +77,7 @@ export function DatosProvider({ children }) {
         });
 
         return () => socket.disconnect();
-    }, [recargarTodo, recargarAlumnos, recargarIngresos, recargarPlanes, recargarClases]);
+    }, [recargarTodo, recargarAlumnos, recargarIngresos, recargarPlanes, recargarClases, recargarRutinas]);
 
     // Alumnos por _id, para encontrar en un paso el alumno de cada ingreso (ingreso.alumno es su _id).
     // useMemo: el Map se arma de nuevo solo cuando cambia la lista de alumnos
@@ -80,6 +90,10 @@ export function DatosProvider({ children }) {
     const clasesActivas = useMemo(() => clases.filter((c) => c.activa), [clases]);
     const clasesPorId = useMemo(() => new Map(clases.map((c) => [c._id, c])), [clases]);
 
+    // Rutinas activas y un índice por _id: el alumno guarda solo el id de su rutina
+    const rutinasActivas = useMemo(() => rutinas.filter((r) => r.activa), [rutinas]);
+    const rutinasPorId = useMemo(() => new Map(rutinas.map((r) => [r._id, r])), [rutinas]);
+
     const valor = {
         alumnos,
         ingresos,
@@ -89,12 +103,16 @@ export function DatosProvider({ children }) {
         clases,
         clasesActivas,
         clasesPorId,
+        rutinas,
+        rutinasActivas,
+        rutinasPorId,
         cargando,
         error,
         recargarAlumnos,
         recargarIngresos,
         recargarPlanes,
         recargarClases,
+        recargarRutinas,
         recargarTodo
     };
 

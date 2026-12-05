@@ -16,7 +16,7 @@ const SECCIONES = [
     { a: '/alumnos', etiqueta: 'Alumnos', icono: Users },
     { a: '/pagos', etiqueta: 'Pagos', icono: Wallet },
     { a: '/estadisticas', etiqueta: 'Estadísticas', icono: ChartColumn, permiso: 'estadisticas', corta: 'Estadíst.' },
-    { a: '/planes', etiqueta: 'Ajustes', icono: Settings, permiso: 'planes', rutas: ['/personal'] }
+    { a: '/planes', etiqueta: 'Ajustes', icono: Settings, permiso: 'planes', rutas: ['/personal', '/rutinas'] }
 ];
 
 function Marca() {

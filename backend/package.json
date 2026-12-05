@@ -9,7 +9,8 @@
     "seed:admin": "node scripts/crearAdmin.js",
     "migrar:ingresos": "node scripts/vincularIngresos.js",
     "migrar:planes": "node scripts/migrarPlanes.js",
-    "seed:demo": "node scripts/seedDemo.js"
+    "seed:demo": "node scripts/seedDemo.js",
+    "seed:rutinas": "node scripts/seedRutinas.js"
   },
   "keywords": [],
   "author": "",

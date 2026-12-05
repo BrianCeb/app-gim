@@ -2,9 +2,11 @@ import { NavLink } from 'react-router-dom';
 
 // Pestañas de "Ajustes" (solo administración). Cada pestaña es una ruta propia (/planes, /personal):
 // así se puede entrar directo a cada una y el botón "atrás" del navegador funciona.
-// Se agrupan en un solo ítem del menú para que la barra inferior del celular no pase de 6 ítems.
+// Se agrupan en un solo ítem del menú para que la barra inferior del celular no se llene:
+// con Clases como sección propia (GA-17) ya llega a 7 ítems, y Rutinas sería el octavo.
 const PESTANAS = [
     { a: '/planes', etiqueta: 'Planes' },
+    { a: '/rutinas', etiqueta: 'Rutinas' },
     { a: '/personal', etiqueta: 'Personal' }
 ];
 
