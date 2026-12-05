@@ -73,6 +73,8 @@ export const api = {
 
     ingresos: () => pedir('/api/ingresos'),
     registrarIngreso: (dni) => pedir('/api/ingresos', { method: 'POST', body: { dni } }),
+    // Asistencia por QR (GA-20): el código aleatorio que el alumno muestra en su celular
+    registrarIngresoQr: (codigo) => pedir('/api/ingresos/qr', { method: 'POST', body: { codigo } }),
 
     // Planes de cuota: verlos, cualquiera con sesión; crear y editar, solo administración
     planes: () => pedir('/api/planes'),

@@ -1,5 +1,9 @@
-import { useRef, useState } from 'react';
-import { CircleX, LogIn, Search } from 'lucide-react';
+import { Suspense, lazy, useCallback, useRef, useState } from 'react';
+import { CircleX, LogIn, QrCode, Search } from 'lucide-react';
+
+// El escáner trae jsQR (25 KB) y solo hace falta al tocar "Escanear QR": se descarga recién
+// ahí, igual que los gráficos de Estadísticas
+const EscanerQr = lazy(() => import('./EscanerQr'));
 import { api } from '../lib/api';
 import { ESTADOS, diaArgentinoISO, estadoPago, formatearFecha, formatearHora, lunesDeLaSemana, textoVencimiento } from '../lib/fechas';
 import { nombreCompleto } from '../lib/alumnos';
@@ -19,6 +23,7 @@ export default function IngresoRapido() {
     const [busqueda, setBusqueda] = useState('');
     const [enviando, setEnviando] = useState(false);
     const [resultado, setResultado] = useState(null); // { alumno, hora } o { error }
+    const [escaneando, setEscaneando] = useState(false); // true mientras está abierta la cámara (GA-20)
 
     // Custom hook: busca sobre los alumnos ya cargados, sin consultar al servidor en cada tecla
     const { sugerencias, exacto, total } = useBuscarAlumno(busqueda);
@@ -38,20 +43,26 @@ export default function IngresoRapido() {
         return previas.length + 1;
     };
 
+    // Lo que pasa después de registrar, venga del DNI o del QR: se muestra al alumno con su
+    // estado de cuota y se recarga la lista del día. Está en un solo lugar para que las dos
+    // formas de registrar muestren exactamente lo mismo
+    const mostrarResultado = (ingreso) => {
+        // El plan puede cubrir una cantidad de clases por semana: si se pasa, se avisa (no se bloquea)
+        const hechas = clasesDeLaSemana(ingreso.alumno, ingreso._id);
+        const cubre = ingreso.alumno.plan?.clasesPorSemana ?? null;
+        setResultado({
+            alumno: ingreso.alumno,
+            hora: ingreso.fecha,
+            exceso: cubre && hechas > cubre ? { hechas, cubre } : null
+        });
+        setBusqueda('');
+        recargarIngresos().catch(() => {});
+    };
+
     const registrar = async (alumno) => {
         setEnviando(true);
         try {
-            const ingreso = await api.registrarIngreso(alumno.dni);
-            // El plan puede cubrir una cantidad de clases por semana: si se pasa, se avisa (no se bloquea)
-            const hechas = clasesDeLaSemana(ingreso.alumno, ingreso._id);
-            const cubre = ingreso.alumno.plan?.clasesPorSemana ?? null;
-            setResultado({
-                alumno: ingreso.alumno,
-                hora: ingreso.fecha,
-                exceso: cubre && hechas > cubre ? { hechas, cubre } : null
-            });
-            setBusqueda('');
-            recargarIngresos().catch(() => {});
+            mostrarResultado(await api.registrarIngreso(alumno.dni));
         } catch (err) {
             setResultado({ error: err.message });
         } finally {
@@ -59,6 +70,27 @@ export default function IngresoRapido() {
             input.current?.focus();
         }
     };
+
+    // Llega acá cuando el escáner leyó un QR (GA-20). useCallback: EscanerQr la tiene como
+    // dependencia de su useEffect, y si cambiara en cada render reiniciaría la cámara sin parar
+    const registrarPorQr = useCallback(
+        async (codigo) => {
+            setEscaneando(false);
+            setEnviando(true);
+            try {
+                mostrarResultado(await api.registrarIngresoQr(codigo));
+            } catch (err) {
+                setResultado({ error: err.message });
+            } finally {
+                setEnviando(false);
+                input.current?.focus();
+            }
+        },
+        // mostrarResultado usa estado que cambia en cada render, pero solo para leerlo al
+        // momento de llamarla; no hace falta volver a crear esta función por eso
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        []
+    );
 
     const enviar = async (e) => {
         e.preventDefault();
@@ -116,6 +148,18 @@ export default function IngresoRapido() {
                     Registrar
                 </Boton>
             </form>
+
+            {/* La otra forma de registrar (GA-20): el alumno muestra su QR y acá se lo escanea.
+                Tipear el DNI sigue estando siempre, por si el alumno no trajo el celular */}
+            <Boton variante="secundario" onClick={() => setEscaneando(true)} disabled={enviando} className="mt-2 w-full">
+                <QrCode className="size-4" aria-hidden /> Escanear QR
+            </Boton>
+
+            {escaneando && (
+                <Suspense fallback={null}>
+                    <EscanerQr onLeido={registrarPorQr} onCerrar={() => setEscaneando(false)} />
+                </Suspense>
+            )}
 
             {mostrarSugerencias && (
                 <ul className="mt-3 divide-y divide-slate-100 overflow-hidden rounded-xl ring-1 ring-slate-200">

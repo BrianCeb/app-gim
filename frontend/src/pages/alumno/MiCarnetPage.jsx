@@ -1,15 +1,19 @@
 import { useOutletContext } from 'react-router-dom';
-import { CalendarClock, CircleAlert, HeartPulse, Wallet } from 'lucide-react';
+import { CalendarClock, CircleAlert, HeartPulse, Sun, Wallet } from 'lucide-react';
+import { Suspense, lazy } from 'react';
+
+// La librería que dibuja el QR pesa, y solo la usa esta pantalla: se descarga al abrirla
+const CodigoQr = lazy(() => import('../../components/CodigoQr'));
 import { ESTADOS, estadoPago, formatearFecha, textoVencimiento } from '../../lib/fechas';
 import { ESTADOS_FICHA, estadoFicha, textoFicha } from '../../lib/fichaSalud';
 import { formatearPrecio, textoClases } from '../../lib/planes';
 import { textoDias, textoHorario } from '../../lib/clases';
 import { Tarjeta } from '../../components/ui';
 
-// Pantalla principal de la sección del alumno (GA-18): su carnet.
-// Responde de un vistazo las tres cosas que un alumno pregunta en el mostrador:
-// ¿estoy al día?, ¿cuándo me vence? y ¿a qué hora es mi turno?
-// En GA-20 se le suma arriba el QR para registrar la asistencia.
+// Pantalla principal de la sección del alumno (GA-18 y GA-20): su carnet.
+// Arriba de todo el QR, porque es lo que viene a buscar cuando está entrando al gimnasio;
+// debajo, las tres cosas que antes preguntaba en el mostrador: si está al día, cuándo le
+// vence y a qué hora es su turno.
 
 // Fila de dato: un ícono, un título y el detalle
 function Dato({ icono: Icono, titulo, children }) {
@@ -35,6 +39,24 @@ export default function MiCarnetPage() {
 
     return (
         <div className="flex flex-col gap-4">
+            {/* El QR para entrar: lo muestra en la puerta y en el mostrador lo escanean */}
+            <Tarjeta className="flex flex-col items-center p-5 text-center">
+                <p className="text-sm font-medium text-slate-500">Mostrá este código al entrar</p>
+                <div className="my-4 rounded-xl bg-white p-3 ring-1 ring-slate-200">
+                    <Suspense fallback={<div className="size-[220px]" />}>
+                        <CodigoQr texto={perfil.codigoQr} etiqueta={`Código QR de ${perfil.nombre} ${perfil.apellido}`} />
+                    </Suspense>
+                </div>
+                <p className="text-lg font-bold tracking-tight text-slate-900">
+                    {perfil.nombre} {perfil.apellido}
+                </p>
+                <p className="text-sm text-slate-500">DNI {perfil.dni}</p>
+                <p className="mt-3 flex items-center gap-1.5 text-xs text-slate-500">
+                    <Sun className="size-3.5" aria-hidden />
+                    Si no lo lee, subí el brillo de la pantalla.
+                </p>
+            </Tarjeta>
+
             {/* Estado de la cuota: es lo primero que el alumno quiere ver, así que ocupa
                 la tarjeta más grande y repite el dato en el color, en el texto y en el ícono
                 (no solo en el color: así se entiende igual sin distinguirlos) */}
