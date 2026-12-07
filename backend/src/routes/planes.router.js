@@ -1,6 +1,7 @@
 import express from 'express';
 import Plan, { DIAS_AVISO_DEFECTO, UNIDADES_DURACION } from '../dao/models/Plan.js';
 import { requireRol } from '../middlewares/auth.js';
+import { SALA_PERSONAL } from '../utils/salas.js';
 
 // En server.js se monta con requireAuth: cualquier persona con sesión puede ver los planes
 // (recepción los necesita para elegir el plan del alumno y ver el precio).
@@ -81,7 +82,7 @@ function responderError(res, error, mensaje) {
 
 // Avisa por Socket.io a las pantallas abiertas que los planes cambiaron, para que recarguen la lista
 function avisarCambio(req) {
-    req.app.get('io')?.emit('planes:cambio');
+    req.app.get('io')?.to(SALA_PERSONAL).emit('planes:cambio');
 }
 
 // Busca otro plan con el mismo nombre sin importar mayúsculas ("mensual" = "Mensual").

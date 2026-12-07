@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import Alumno from '../dao/models/Alumno.js';
 import Pago from '../dao/models/Pago.js';
 import { requireRol } from '../middlewares/auth.js';
+import { SALA_PERSONAL } from '../utils/salas.js';
 
 // En server.js se monta con requireAuth. El historial de cada alumno se consulta en
 // GET /api/alumnos/:id/pagos; acá van las operaciones sobre un pago puntual.
@@ -51,7 +52,7 @@ router.post('/:id/anular', requireRol('administracion'), async (req, res) => {
             if (alumno) await alumno.save({ session });
         });
 
-        req.app.get('io')?.emit('alumnos:cambio');
+        req.app.get('io')?.to(SALA_PERSONAL).emit('alumnos:cambio');
         res.json(pago);
     } catch (error) {
         console.error('Error al anular el pago', error);

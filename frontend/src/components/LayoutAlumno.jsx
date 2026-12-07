@@ -1,8 +1,11 @@
-import { NavLink, Outlet } from 'react-router-dom';
+import { useCallback, useEffect, useState } from 'react';
+import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { io } from 'socket.io-client';
 import { CalendarCheck, Dumbbell, ListChecks, LogOut, QrCode, RefreshCw, WifiOff } from 'lucide-react';
 import { useAvisos } from '../context/AvisosContext';
 import { useAuth } from '../hooks/useAuth';
 import { useMiPerfil } from '../hooks/useMiPerfil';
+import AvisoIngreso from './AvisoIngreso';
 import { Boton, BotonIcono, Cargando } from './ui';
 
 // La sección del alumno (GA-18). Es una app aparte de la del personal: el alumno entra desde
@@ -17,16 +20,50 @@ const SECCIONES = [
 export default function LayoutAlumno() {
     const { usuario, salir } = useAuth();
     const avisar = useAvisos();
+    const navegar = useNavigate();
     // Los datos del alumno se piden una sola vez acá y se reparten a las tres pantallas
     const { perfil, cargando, error, recargar } = useMiPerfil();
+    // Lo que manda el servidor cuando le registran la entrada (HU 21); null = no hay aviso
+    const [ingreso, setIngreso] = useState(null);
 
     const cerrarSesion = async () => {
         await salir();
         avisar('exito', 'Cerraste sesión.');
     };
 
+    // Cuando en el mostrador le escanean el QR (o le tipean el DNI), el servidor le avisa a este
+    // celular y nada más: el alumno está en una sala propia de Socket.io. El aviso se escucha acá,
+    // en el layout, para que le llegue esté en la pantalla que esté de su sección.
+    useEffect(() => {
+        const socket = io();
+
+        socket.on('mi:ingreso', (datos) => {
+            setIngreso(datos);
+            // Su carnet y sus asistencias acaban de cambiar
+            recargar().catch(() => {});
+        });
+
+        return () => socket.disconnect();
+    }, [recargar]);
+
+    // useCallback: AvisoIngreso la usa dentro de un useEffect con cuenta regresiva, y si la
+    // función se volviera a crear en cada render, el reloj se reiniciaría solo
+    const verMiRutina = useCallback(() => {
+        setIngreso(null);
+        navegar('/mi/rutina');
+    }, [navegar]);
+
     return (
         <div className="min-h-dvh bg-slate-50">
+            <AvisoIngreso
+                abierto={Boolean(ingreso)}
+                fecha={ingreso?.fecha}
+                tieneRutina={Boolean(ingreso?.tieneRutina)}
+                nombre={usuario.nombre}
+                onCerrar={() => setIngreso(null)}
+                onVerRutina={verMiRutina}
+            />
+
             <header className="sticky top-0 z-30 flex items-center gap-3 bg-slate-900 px-4 py-3 text-white">
                 <span className="rounded-lg bg-emerald-400 p-1.5 text-slate-900">
                     <Dumbbell className="size-5" aria-hidden />

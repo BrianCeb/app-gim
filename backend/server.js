@@ -12,9 +12,11 @@ import cookieParser from 'cookie-parser';
 import connectDB from './src/config/db.js';
 
 // 🧩 sesión
-import { NOMBRE_COOKIE, verificarConfigAuth, verificarToken } from './src/config/auth.js';
+import { NOMBRE_COOKIE, TIPO_ALUMNO, verificarConfigAuth, verificarToken } from './src/config/auth.js';
 import { requireAlumno, requireAuth, requireRol } from './src/middlewares/auth.js';
 import Usuario from './src/dao/models/Usuario.js';
+import Alumno from './src/dao/models/Alumno.js';
+import { SALA_PERSONAL, salaDelAlumno } from './src/utils/salas.js';
 
 // 🧩 rutas
 import authRouter from './src/routes/auth.router.js';
@@ -47,8 +49,25 @@ io.engine.use(cookieParser());
 io.use(async (socket, next) => {
     try {
         const datos = verificarToken(socket.request.cookies?.[NOMBRE_COOKIE]);
-        const usuario = datos && (await Usuario.findById(datos.sub));
+        if (!datos) return next(new Error('No autorizado'));
+
+        // Dos tipos de sesión se conectan acá, y no ven lo mismo (HU 21):
+        //
+        // - El personal recibe los avisos generales ('alumnos:cambio', 'ingresos:cambio'…),
+        //   que son los que mantienen sincronizadas la computadora del mostrador y el celular.
+        // - El alumno NO recibe ninguno de esos: se lo mete en una sala propia, y ahí dentro
+        //   solo le llega lo suyo. Si entrara a la sala general se enteraría de los movimientos
+        //   de todo el gimnasio, que es justo lo que la sección del alumno no muestra.
+        if (datos.tipo === TIPO_ALUMNO) {
+            const alumno = await Alumno.findById(datos.sub);
+            if (!alumno || !alumno.acceso?.activo) return next(new Error('No autorizado'));
+            socket.join(salaDelAlumno(alumno._id));
+            return next();
+        }
+
+        const usuario = await Usuario.findById(datos.sub);
         if (!usuario || !usuario.activo) return next(new Error('No autorizado'));
+        socket.join(SALA_PERSONAL);
         next();
     } catch {
         next(new Error('No autorizado'));
