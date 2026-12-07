@@ -2,6 +2,7 @@ import express from 'express';
 import Clase, { DIAS_VALIDOS, HORA_REGEX } from '../dao/models/Clase.js';
 import Alumno from '../dao/models/Alumno.js';
 import { requireRol } from '../middlewares/auth.js';
+import { SALA_PERSONAL } from '../utils/salas.js';
 
 // En server.js se monta con requireAuth: cualquier persona con sesión puede ver las clases
 // (recepción las necesita para pasar asistencia). Crear y editar es solo para administración,
@@ -59,7 +60,7 @@ function responderError(res, error, mensaje) {
 
 // Avisa por Socket.io que las clases cambiaron, para que las pantallas abiertas recarguen
 function avisarCambio(req) {
-    req.app.get('io')?.emit('clases:cambio');
+    req.app.get('io')?.to(SALA_PERSONAL).emit('clases:cambio');
 }
 
 // Busca otra clase con el mismo nombre sin importar mayúsculas ("mañana" = "Mañana")

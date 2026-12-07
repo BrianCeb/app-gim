@@ -1,6 +1,7 @@
 import express from 'express';
 import Ingreso from '../dao/models/Ingreso.js';
 import Alumno from '../dao/models/Alumno.js';
+import { SALA_PERSONAL, salaDelAlumno } from '../utils/salas.js';
 
 const router = express.Router();
 
@@ -22,7 +23,19 @@ async function registrarAsistencia(req, res, alumno) {
     });
 
     await nuevo.save();
-    req.app.get('io')?.emit('ingresos:cambio');
+
+    const io = req.app.get('io');
+    // Aviso al personal: las pantallas abiertas del mostrador se actualizan solas
+    io?.to(SALA_PERSONAL).emit('ingresos:cambio');
+
+    // Aviso al propio alumno, si tiene la app abierta en el celular (HU 21). Va a su sala, así
+    // que ningún otro alumno se entera. Se manda desde acá, que es por donde pasan las dos
+    // formas de registrar la entrada: escaneando el QR y tipeando el DNI.
+    io?.to(salaDelAlumno(alumno._id)).emit('mi:ingreso', {
+        fecha: nuevo.fecha,
+        // La pantalla decide con esto si lo lleva a su rutina o solo le confirma la entrada
+        tieneRutina: Boolean(alumno.rutina)
+    });
 
     // Se devuelve también el alumno para mostrar en pantalla su foto y estado de pago.
     // En esta respuesta "alumno" es el objeto completo; en GET /api/ingresos es solo su _id

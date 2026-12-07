@@ -9,6 +9,7 @@ import Rutina from '../dao/models/Rutina.js';
 import Pago, { MEDIOS_PAGO } from '../dao/models/Pago.js';
 import { calcularVencimiento, sumarDuracion } from '../utils/vencimiento.js';
 import { requireRol } from '../middlewares/auth.js';
+import { SALA_PERSONAL } from '../utils/salas.js';
 
 const router = express.Router();
 
@@ -91,7 +92,7 @@ function hoyEnArgentina() {
 
 // Avisa por Socket.io a las pantallas abiertas que los alumnos cambiaron, para que recarguen la lista
 function avisarCambio(req) {
-    req.app.get('io')?.emit('alumnos:cambio');
+    req.app.get('io')?.to(SALA_PERSONAL).emit('alumnos:cambio');
 }
 
 // Acepta "12.345.678" o "12 345 678" y lo guarda como "12345678"

@@ -2,6 +2,7 @@ import express from 'express';
 import Rutina, { MAX_DIAS, MAX_EJERCICIOS, OBJETIVOS } from '../dao/models/Rutina.js';
 import Alumno from '../dao/models/Alumno.js';
 import { requireRol } from '../middlewares/auth.js';
+import { SALA_PERSONAL } from '../utils/salas.js';
 
 // En server.js se monta con requireAuth: cualquiera con sesión del personal puede ver las
 // rutinas (recepción también las consulta cuando un alumno pregunta). Crear y editar es solo
@@ -82,7 +83,7 @@ function responderError(res, error, mensaje) {
 }
 
 function avisarCambio(req) {
-    req.app.get('io')?.emit('rutinas:cambio');
+    req.app.get('io')?.to(SALA_PERSONAL).emit('rutinas:cambio');
 }
 
 // Busca otra rutina con el mismo nombre sin importar mayúsculas ("Full body" = "full body")
