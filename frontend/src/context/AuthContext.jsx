@@ -5,6 +5,10 @@ import { useAvisos } from './AvisosContext';
 // Guarda quién inició sesión para toda la app. El token no está acá: viaja en una cookie
 // httpOnly que JavaScript no puede leer, por eso al abrir la página se le pregunta al servidor.
 // Se usa con el custom hook useAuth (hooks/useAuth.js).
+//
+// Hay dos tipos de sesión (GA-18): el personal del gimnasio y el alumno. El servidor lo dice
+// en el campo "tipo", y de ahí sale esAlumno: con eso las rutas saben qué app mostrar.
+// Un alumno no tiene rol, así que puede(usuario, ...) le devuelve false en todo.
 export const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
@@ -51,6 +55,14 @@ export function AuthProvider({ children }) {
         return datos;
     }, []);
 
+    // Login del alumno: mismo manejo, pero con DNI en lugar de email
+    const ingresarAlumno = useCallback(async (dni, password) => {
+        const datos = await api.loginAlumno(dni, password);
+        setCerroSesion(false);
+        setUsuario(datos);
+        return datos;
+    }, []);
+
     const salir = useCallback(async () => {
         try {
             await api.logout();
@@ -68,8 +80,18 @@ export function AuthProvider({ children }) {
     }, []);
 
     const valor = useMemo(
-        () => ({ usuario, verificando, cerroSesion, ingresar, salir, actualizarUsuario }),
-        [usuario, verificando, cerroSesion, ingresar, salir, actualizarUsuario]
+        () => ({
+            usuario,
+            // true si la sesión es de un alumno y no del personal (GA-18)
+            esAlumno: usuario?.tipo === 'alumno',
+            verificando,
+            cerroSesion,
+            ingresar,
+            ingresarAlumno,
+            salir,
+            actualizarUsuario
+        }),
+        [usuario, verificando, cerroSesion, ingresar, ingresarAlumno, salir, actualizarUsuario]
     );
 
     return <AuthContext.Provider value={valor}>{children}</AuthContext.Provider>;

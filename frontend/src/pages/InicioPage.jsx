@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { CircleAlert, CircleCheck, Dumbbell, Eye, EyeOff, IdCard, Smartphone } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
+import { normalizarDni } from '../lib/alumnos';
 import { Boton, Campo, Cargando, claseInput } from '../components/ui';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -53,24 +54,91 @@ function IlustracionInicio({ className = '' }) {
     );
 }
 
-export default function InicioPage() {
-    const { usuario, verificando, ingresar } = useAuth();
-    const navegar = useNavigate();
-    const ubicacion = useLocation();
+// Quién está ingresando. Son dos logins distintos (GA-18): el personal entra con email y el
+// alumno con su DNI. No son pestañas de navegación: es una sola pregunta con dos respuestas,
+// así que se arma con radios nativos (dan las flechas del teclado y el estado accesible gratis)
+// escondidos detrás de un control de dos posiciones.
+const QUIENES = [
+    { clave: 'personal', etiqueta: 'Trabajo acá', icono: Dumbbell },
+    { clave: 'alumno', etiqueta: 'Soy alumno', icono: IdCard }
+];
 
+function SelectorQuienSoy({ valor, onCambio }) {
+    return (
+        <fieldset className="mt-6">
+            <legend className="sr-only">¿Quién sos?</legend>
+            <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
+                {QUIENES.map(({ clave, etiqueta, icono: Icono }) => (
+                    <label key={clave} className="cursor-pointer">
+                        <input
+                            type="radio"
+                            name="quienSoy"
+                            value={clave}
+                            checked={valor === clave}
+                            onChange={() => onCambio(clave)}
+                            className="peer sr-only"
+                        />
+                        {/* El estado seleccionado no se indica solo con color: también cambia el fondo
+                            y la tipografía, y el radio nativo se lo anuncia al lector de pantalla */}
+                        <span className="flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition peer-checked:bg-white peer-checked:font-semibold peer-checked:text-slate-900 peer-checked:shadow-sm peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-slate-900">
+                            <Icono className="size-4" aria-hidden />
+                            {etiqueta}
+                        </span>
+                    </label>
+                ))}
+            </div>
+        </fieldset>
+    );
+}
+
+// El campo de contraseña con el ojo para mostrarla, igual en los dos formularios
+function CampoPassword({ valor, onCambio, error }) {
+    const [ver, setVer] = useState(false);
+    return (
+        <Campo etiqueta="Contraseña" error={error}>
+            <div className="relative">
+                <input
+                    type={ver ? 'text' : 'password'}
+                    autoComplete="current-password"
+                    // el botón del ojo está dentro de la etiqueta: sin esto el lector de
+                    // pantalla anunciaría "Contraseña Mostrar contraseña"
+                    aria-label="Contraseña"
+                    value={valor}
+                    onChange={(e) => onCambio(e.target.value)}
+                    aria-invalid={!!error}
+                    className={`${claseInput(error)} pr-11`}
+                />
+                <button
+                    type="button"
+                    onClick={() => setVer((v) => !v)}
+                    aria-label={ver ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                    aria-pressed={ver}
+                    className="absolute inset-y-0 right-0 flex items-center rounded-r-lg px-3 text-slate-400 hover:text-slate-700 focus-visible:outline-2 focus-visible:outline-slate-900"
+                >
+                    {ver ? <EyeOff className="size-4.5" aria-hidden /> : <Eye className="size-4.5" aria-hidden />}
+                </button>
+            </div>
+        </Campo>
+    );
+}
+
+function ErrorServidor({ mensaje }) {
+    if (!mensaje) return null;
+    return (
+        <div role="alert" className="flex items-start gap-2.5 rounded-lg bg-rose-50 p-3 text-sm text-rose-800 ring-1 ring-rose-200">
+            <CircleAlert className="mt-0.5 size-4 shrink-0 text-rose-600" aria-hidden />
+            {mensaje}
+        </div>
+    );
+}
+
+// Login del personal: email y contraseña
+function FormularioPersonal({ alIngresar }) {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
-    const [verPassword, setVerPassword] = useState(false);
     const [errores, setErrores] = useState({});
     const [errorServidor, setErrorServidor] = useState('');
     const [enviando, setEnviando] = useState(false);
-
-    // A dónde volver después de ingresar (la pantalla que pidió antes de que lo mandaran acá)
-    const destino = ubicacion.state?.desde && ubicacion.state.desde !== '/ingresar' ? ubicacion.state.desde : '/';
-
-    if (verificando) return <Cargando texto="Verificando sesión…" />;
-    // Si ya tiene la sesión iniciada no tiene sentido mostrarle el login
-    if (usuario) return <Navigate to={destino} replace />;
 
     // Mismas reglas que el servidor, para avisar antes de enviar
     const validar = () => {
@@ -89,14 +157,137 @@ export default function InicioPage() {
 
         setEnviando(true);
         try {
-            await ingresar(email.trim(), password);
-            navegar(destino, { replace: true });
+            await alIngresar(email.trim(), password);
         } catch (err) {
             // El servidor ya manda mensajes claros: credenciales incorrectas, cuenta desactivada o sin conexión
             setErrorServidor(err.message);
             setPassword('');
             setEnviando(false);
         }
+    };
+
+    return (
+        <>
+            <p className="mt-6 text-sm text-slate-500">Usá el email y la contraseña que te dio administración.</p>
+            <form onSubmit={alEnviar} noValidate className="mt-5 flex flex-col gap-5">
+                <Campo etiqueta="Email" error={errores.email}>
+                    <input
+                        type="email"
+                        inputMode="email"
+                        autoComplete="username"
+                        autoFocus
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder="nombre@ejemplo.com"
+                        aria-invalid={!!errores.email}
+                        className={claseInput(errores.email)}
+                    />
+                </Campo>
+
+                <CampoPassword valor={password} onCambio={setPassword} error={errores.password} />
+                <ErrorServidor mensaje={errorServidor} />
+
+                <Boton type="submit" cargando={enviando} className="w-full py-3 text-base">
+                    {enviando ? 'Ingresando…' : 'Ingresar'}
+                </Boton>
+            </form>
+            <p className="mt-8 text-center text-sm text-slate-500">
+                ¿No tenés cuenta u olvidaste la contraseña? Pedísela a administración.
+            </p>
+        </>
+    );
+}
+
+// Login del alumno: su DNI (el mismo con el que registra la asistencia) y su contraseña
+function FormularioAlumno({ alIngresar }) {
+    const [dni, setDni] = useState('');
+    const [password, setPassword] = useState('');
+    const [errores, setErrores] = useState({});
+    const [errorServidor, setErrorServidor] = useState('');
+    const [enviando, setEnviando] = useState(false);
+
+    const validar = () => {
+        const nuevos = {};
+        const limpio = normalizarDni(dni);
+        if (!limpio) nuevos.dni = 'Escribí tu DNI.';
+        else if (!/^\d{6,9}$/.test(limpio)) nuevos.dni = 'Solo números, entre 6 y 9 dígitos.';
+        if (!password) nuevos.password = 'Escribí tu contraseña.';
+        setErrores(nuevos);
+        return Object.keys(nuevos).length === 0;
+    };
+
+    const alEnviar = async (e) => {
+        e.preventDefault();
+        setErrorServidor('');
+        if (!validar()) return;
+
+        setEnviando(true);
+        try {
+            await alIngresar(normalizarDni(dni), password);
+        } catch (err) {
+            setErrorServidor(err.message);
+            setPassword('');
+            setEnviando(false);
+        }
+    };
+
+    return (
+        <>
+            <p className="mt-6 text-sm text-slate-500">Entrá con tu DNI y la contraseña que te dieron en el gimnasio.</p>
+            <form onSubmit={alEnviar} noValidate className="mt-5 flex flex-col gap-5">
+                <Campo etiqueta="DNI" error={errores.dni}>
+                    <input
+                        type="text"
+                        // numeric abre el teclado de números en el celular, que es desde donde
+                        // el alumno va a entrar casi siempre
+                        inputMode="numeric"
+                        autoComplete="username"
+                        autoFocus
+                        value={dni}
+                        onChange={(e) => setDni(e.target.value)}
+                        placeholder="12345678"
+                        aria-invalid={!!errores.dni}
+                        className={claseInput(errores.dni)}
+                    />
+                </Campo>
+
+                <CampoPassword valor={password} onCambio={setPassword} error={errores.password} />
+                <ErrorServidor mensaje={errorServidor} />
+
+                <Boton type="submit" cargando={enviando} className="w-full py-3 text-base">
+                    {enviando ? 'Ingresando…' : 'Ingresar'}
+                </Boton>
+            </form>
+            <p className="mt-8 text-center text-sm text-slate-500">
+                ¿Todavía no tenés contraseña? Pedila en el mostrador del gimnasio.
+            </p>
+        </>
+    );
+}
+
+export default function InicioPage() {
+    const { usuario, esAlumno, verificando, ingresar, ingresarAlumno } = useAuth();
+    const navegar = useNavigate();
+    const ubicacion = useLocation();
+
+    const [quien, setQuien] = useState('personal');
+
+    // A dónde volver después de ingresar (la pantalla que pidió antes de que lo mandaran acá)
+    const destino = ubicacion.state?.desde && ubicacion.state.desde !== '/ingresar' ? ubicacion.state.desde : '/';
+
+    if (verificando) return <Cargando texto="Verificando sesión…" />;
+    // Si ya tiene la sesión iniciada no tiene sentido mostrarle el login.
+    // El alumno va siempre a su propia sección, no a la del personal
+    if (usuario) return <Navigate to={esAlumno ? '/mi' : destino} replace />;
+
+    const ingresarPersonal = async (email, password) => {
+        await ingresar(email, password);
+        navegar(destino, { replace: true });
+    };
+
+    const ingresarComoAlumno = async (dni, password) => {
+        await ingresarAlumno(dni, password);
+        navegar('/mi', { replace: true });
     };
 
     return (
@@ -137,63 +328,17 @@ export default function InicioPage() {
             <section className="flex items-center justify-center px-4 py-10 sm:px-6 lg:py-12">
                 <div className="w-full max-w-sm">
                     <h2 className="text-2xl font-bold tracking-tight text-slate-900">Ingresá a tu cuenta</h2>
-                    <p className="mt-1 text-sm text-slate-500">Usá el email y la contraseña que te dio administración.</p>
 
-                    <form onSubmit={alEnviar} noValidate className="mt-8 flex flex-col gap-5">
-                        <Campo etiqueta="Email" error={errores.email}>
-                            <input
-                                type="email"
-                                inputMode="email"
-                                autoComplete="username"
-                                autoFocus
-                                value={email}
-                                onChange={(e) => setEmail(e.target.value)}
-                                placeholder="nombre@ejemplo.com"
-                                aria-invalid={!!errores.email}
-                                className={claseInput(errores.email)}
-                            />
-                        </Campo>
+                    <SelectorQuienSoy valor={quien} onCambio={setQuien} />
 
-                        <Campo etiqueta="Contraseña" error={errores.password}>
-                            <div className="relative">
-                                <input
-                                    type={verPassword ? 'text' : 'password'}
-                                    autoComplete="current-password"
-                                    // el botón del ojo está dentro de la etiqueta: sin esto el lector de
-                                    // pantalla anunciaría "Contraseña Mostrar contraseña"
-                                    aria-label="Contraseña"
-                                    value={password}
-                                    onChange={(e) => setPassword(e.target.value)}
-                                    aria-invalid={!!errores.password}
-                                    className={`${claseInput(errores.password)} pr-11`}
-                                />
-                                <button
-                                    type="button"
-                                    onClick={() => setVerPassword((v) => !v)}
-                                    aria-label={verPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-                                    aria-pressed={verPassword}
-                                    className="absolute inset-y-0 right-0 flex items-center rounded-r-lg px-3 text-slate-400 hover:text-slate-700 focus-visible:outline-2 focus-visible:outline-slate-900"
-                                >
-                                    {verPassword ? <EyeOff className="size-4.5" aria-hidden /> : <Eye className="size-4.5" aria-hidden />}
-                                </button>
-                            </div>
-                        </Campo>
-
-                        {errorServidor && (
-                            <div role="alert" className="flex items-start gap-2.5 rounded-lg bg-rose-50 p-3 text-sm text-rose-800 ring-1 ring-rose-200">
-                                <CircleAlert className="mt-0.5 size-4 shrink-0 text-rose-600" aria-hidden />
-                                {errorServidor}
-                            </div>
-                        )}
-
-                        <Boton type="submit" cargando={enviando} className="w-full py-3 text-base">
-                            {enviando ? 'Ingresando…' : 'Ingresar'}
-                        </Boton>
-                    </form>
-
-                    <p className="mt-8 text-center text-sm text-slate-500">
-                        ¿No tenés cuenta u olvidaste la contraseña? Pedísela a administración.
-                    </p>
+                    {/* Cada formulario tiene su propio estado (lo que escribió, los errores): al
+                        cambiar de opción React desmonta uno y monta el otro, así no queda nada
+                        escrito de la otra opción ni un error que ya no corresponde */}
+                    {quien === 'personal' ? (
+                        <FormularioPersonal alIngresar={ingresarPersonal} />
+                    ) : (
+                        <FormularioAlumno alIngresar={ingresarComoAlumno} />
+                    )}
                 </div>
             </section>
         </div>

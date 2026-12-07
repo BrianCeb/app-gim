@@ -7,6 +7,10 @@ import { AuthProvider } from './context/AuthContext';
 import Layout from './components/Layout';
 import RutaProtegida from './components/RutaProtegida';
 import InicioPage from './pages/InicioPage';
+import LayoutAlumno from './components/LayoutAlumno';
+import MiCarnetPage from './pages/alumno/MiCarnetPage';
+import MiRutinaPage from './pages/alumno/MiRutinaPage';
+import MisAsistenciasPage from './pages/alumno/MisAsistenciasPage';
 import PanelPage from './pages/PanelPage';
 import AlumnosPage from './pages/AlumnosPage';
 import IngresosPage from './pages/IngresosPage';
@@ -14,6 +18,7 @@ import PagosPage from './pages/PagosPage';
 import PersonalPage from './pages/PersonalPage';
 import PlanesPage from './pages/PlanesPage';
 import ClasesPage from './pages/ClasesPage';
+import RutinasPage from './pages/RutinasPage';
 import { Cargando, EstadoVacio } from './components/ui';
 import './index.css';
 
@@ -39,10 +44,25 @@ createRoot(document.getElementById('root')).render(
             <AvisosProvider>
                 <AuthProvider>
                     <Routes>
-                        {/* Pública: propuesta de valor + login */}
+                        {/* Pública: propuesta de valor + los dos logins (personal y alumno) */}
                         <Route path="/ingresar" element={<InicioPage />} />
 
-                        {/* Todo lo demás exige sesión */}
+                        {/* La sección del alumno (GA-18). No usa DatosProvider: ese context trae
+                            todos los alumnos y los pagos del gimnasio, que un alumno no puede ver.
+                            Cada pantalla de acá pide solo lo suyo a /api/mi/* */}
+                        <Route
+                            element={
+                                <RutaProtegida para="alumno">
+                                    <LayoutAlumno />
+                                </RutaProtegida>
+                            }
+                        >
+                            <Route path="/mi" element={<MiCarnetPage />} />
+                            <Route path="/mi/rutina" element={<MiRutinaPage />} />
+                            <Route path="/mi/asistencias" element={<MisAsistenciasPage />} />
+                        </Route>
+
+                        {/* Todo lo demás es del personal y exige sesión */}
                         <Route
                             element={
                                 <RutaProtegida>
@@ -78,6 +98,16 @@ createRoot(document.getElementById('root')).render(
                             {/* Las clases las ve cualquier rol (recepción necesita los turnos);
                                 crear y editar sigue siendo solo de administración, en la propia pantalla */}
                             <Route path="/clases" element={<ClasesPage />} />
+                            {/* Rutinas (GA-19): tercera pestaña de Ajustes. Va acá y no como sección
+                                propia del menú porque la barra del celular ya llega a 7 ítems */}
+                            <Route
+                                path="/rutinas"
+                                element={
+                                    <RutaProtegida permiso="rutinas">
+                                        <RutinasPage />
+                                    </RutaProtegida>
+                                }
+                            />
                             <Route
                                 path="/personal"
                                 element={

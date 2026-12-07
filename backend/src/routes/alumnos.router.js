@@ -1,10 +1,11 @@
 import express from 'express';
 import mongoose from 'mongoose';
-import Alumno from '../dao/models/Alumno.js';
+import Alumno, { PASSWORD_MIN } from '../dao/models/Alumno.js';
 import Foto from '../dao/models/Foto.js';
 import FichaSalud from '../dao/models/FichaSalud.js';
 import Plan from '../dao/models/Plan.js';
 import Clase from '../dao/models/Clase.js';
+import Rutina from '../dao/models/Rutina.js';
 import Pago, { MEDIOS_PAGO } from '../dao/models/Pago.js';
 import { calcularVencimiento, sumarDuracion } from '../utils/vencimiento.js';
 import { requireRol } from '../middlewares/auth.js';
@@ -67,6 +68,19 @@ async function buscarClase(claseId, claseActualId = null) {
         return { error: `La clase "${clase.nombre}" ya no se dicta. Elegí otra.` };
     }
     return { clase };
+}
+
+// Busca la rutina elegida (GA-19). Devuelve { rutina } (null si el alumno no tiene) o { error }.
+// Una rutina desactivada solo se acepta si es la que el alumno ya tenía
+async function buscarRutina(rutinaId, rutinaActualId = null) {
+    if (!rutinaId) return { rutina: null };
+    const rutina = mongoose.isValidObjectId(rutinaId) ? await Rutina.findById(rutinaId) : null;
+    if (!rutina) return { error: 'La rutina elegida no existe.' };
+    const esLaActual = rutinaActualId && String(rutinaActualId) === String(rutina._id);
+    if (!rutina.activa && !esLaActual) {
+        return { error: `La rutina "${rutina.nombre}" ya no se usa. Elegí otra.` };
+    }
+    return { rutina };
 }
 
 // Fecha de hoy en Argentina, a medianoche UTC (mismo formato en que se guardan las fechas de pago)
@@ -196,11 +210,16 @@ router.post('/', async (req, res) => {
         const { clase, error: errorClase } = await buscarClase(req.body.clase);
         if (errorClase) return res.status(400).json({ error: errorClase });
 
+        // La rutina también es opcional: en el alta puede que el profe todavía no se la haya armado
+        const { rutina, error: errorRutina } = await buscarRutina(req.body.rutina);
+        if (errorRutina) return res.status(400).json({ error: errorRutina });
+
         // Alta: no hay vencimiento anterior, el período cuenta desde la fecha de pago
         const nuevoAlumno = new Alumno({
             ...datos,
             plan: plan._id,
             clase: clase?._id ?? null,
+            rutina: rutina?._id ?? null,
             fechaVencimiento: calcularVencimiento({ fechaPago: datos.fechaPago, duracion: plan.duracion })
         });
 
@@ -293,8 +312,13 @@ router.put('/:id', async (req, res) => {
         const { clase, error: errorClase } = await buscarClase(claseEnviada, alumno.clase);
         if (errorClase) return res.status(400).json({ error: errorClase });
 
+        // Igual que la clase: si no se envía el campo queda la que tenía, y vacío se la saca
+        const rutinaEnviada = Object.hasOwn(req.body, 'rutina') ? req.body.rutina : alumno.rutina;
+        const { rutina, error: errorRutina } = await buscarRutina(rutinaEnviada, alumno.rutina);
+        if (errorRutina) return res.status(400).json({ error: errorRutina });
+
         const cambioFechaPago = datos.fechaPago.getTime() !== alumno.fechaPago.getTime();
-        Object.assign(alumno, datos, { plan: plan._id, clase: clase?._id ?? null });
+        Object.assign(alumno, datos, { plan: plan._id, clase: clase?._id ?? null, rutina: rutina?._id ?? null });
         if (cambioFechaPago) {
             alumno.fechaVencimiento = sumarDuracion(datos.fechaPago, plan.duracion);
         }
@@ -519,6 +543,78 @@ router.delete('/:id/ficha', async (req, res) => {
         res.json(alumno);
     } catch (error) {
         responderError(res, error, 'Error al eliminar la ficha de salud');
+    }
+});
+
+/* ===============================
+   🎒 ACCESO DEL ALUMNO A LA APP (GA-18)
+   Solo administración da, cambia o quita el acceso, igual que con las cuentas del personal.
+   El alumno después entra con su DNI y esta contraseña en /ingresar → "Soy alumno".
+================================= */
+
+// Dar acceso por primera vez o cambiarle la contraseña
+router.put('/:id/acceso', requireRol('administracion'), async (req, res) => {
+    try {
+        const password = String(req.body?.password ?? '');
+        if (password.length < PASSWORD_MIN) {
+            return res.status(400).json({ error: `La contraseña debe tener al menos ${PASSWORD_MIN} caracteres.` });
+        }
+
+        const alumno = await Alumno.findById(req.params.id);
+        if (!alumno) return res.status(404).json({ error: 'Alumno no encontrado' });
+
+        alumno.acceso = {
+            passwordHash: await Alumno.hashearPassword(password),
+            activo: true,
+            // Se guarda la fecha del primer acceso; cambiar la contraseña después no la toca
+            creadoEn: alumno.acceso?.creadoEn ?? new Date()
+        };
+
+        // El código del QR se crea junto con el acceso: el alumno lo necesita el primer día.
+        // Si ya lo tenía (por ejemplo, le reactivan el acceso), se respeta el que estaba
+        if (!alumno.codigoQr) {
+            alumno.codigoQr = Alumno.generarCodigoQr();
+        }
+
+        await alumno.save();
+        await alumno.populate('plan', CAMPOS_PLAN);
+
+        avisarCambio(req);
+        res.json(alumno);
+    } catch (error) {
+        responderError(res, error, 'Error al dar acceso al alumno');
+    }
+});
+
+// Quitarle el acceso. El acceso se desactiva, no se borra (misma regla que el personal):
+// se conserva la contraseña, así que volver a activarlo es escribir una nueva y nada más
+router.delete('/:id/acceso', requireRol('administracion'), async (req, res) => {
+    try {
+        const alumno = await conPlan(
+            Alumno.findByIdAndUpdate(req.params.id, { 'acceso.activo': false }, { new: true })
+        );
+        if (!alumno) return res.status(404).json({ error: 'Alumno no encontrado' });
+
+        avisarCambio(req);
+        res.json(alumno);
+    } catch (error) {
+        responderError(res, error, 'Error al quitar el acceso del alumno');
+    }
+});
+
+// Código del QR nuevo: se usa si el alumno perdió el celular o alguien le sacó una foto al QR.
+// El anterior deja de servir en el momento, porque el código viejo ya no está en ningún alumno
+router.post('/:id/qr', requireRol('administracion'), async (req, res) => {
+    try {
+        const alumno = await conPlan(
+            Alumno.findByIdAndUpdate(req.params.id, { codigoQr: Alumno.generarCodigoQr() }, { new: true })
+        );
+        if (!alumno) return res.status(404).json({ error: 'Alumno no encontrado' });
+
+        avisarCambio(req);
+        res.json(alumno);
+    } catch (error) {
+        responderError(res, error, 'Error al generar el código QR');
     }
 });
 

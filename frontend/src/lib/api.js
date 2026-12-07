@@ -22,8 +22,9 @@ async function pedir(url, { method = 'GET', body } = {}) {
 
     const datos = await res.json().catch(() => null);
 
-    // En el login, 401 solo significa "email o contraseña incorrectos": no hay sesión que cerrar
-    if (res.status === 401 && url !== '/api/auth/login') {
+    // En los dos logins (personal y alumno), 401 solo significa "credenciales incorrectas":
+    // no hay sesión que cerrar
+    if (res.status === 401 && !url.endsWith('/login')) {
         alNoAutorizado?.(datos?.error);
     }
     if (!res.ok) {
@@ -34,8 +35,17 @@ async function pedir(url, { method = 'GET', body } = {}) {
 
 export const api = {
     login: (email, password) => pedir('/api/auth/login', { method: 'POST', body: { email, password } }),
+    // Login del alumno (GA-18): entra con su DNI y la contraseña que le puso administración
+    loginAlumno: (dni, password) => pedir('/api/auth/alumno/login', { method: 'POST', body: { dni, password } }),
     logout: () => pedir('/api/auth/logout', { method: 'POST' }),
+    // Responde a las dos sesiones y trae "tipo" para saber qué app mostrar
     yo: () => pedir('/api/auth/yo'),
+
+    // La sección del alumno: solo ve lo suyo, así que ninguna de estas rutas lleva un id
+    miPerfil: () => pedir('/api/mi/perfil'),
+    misAsistencias: () => pedir('/api/mi/asistencias'),
+    // Devuelve null si todavía no le asignaron ninguna
+    miRutina: () => pedir('/api/mi/rutina'),
 
     alumnos: () => pedir('/api/alumnos'),
     // El alta es el primer pago: datos incluye plan y medio de pago (HU 12)
@@ -55,9 +65,16 @@ export const api = {
     subirFicha: (id, archivo, fecha, nombreArchivo) =>
         pedir(`/api/alumnos/${id}/ficha`, { method: 'PUT', body: { archivo, fecha, nombreArchivo } }),
     eliminarFicha: (id) => pedir(`/api/alumnos/${id}/ficha`, { method: 'DELETE' }),
+    // Acceso del alumno a la app (GA-18, solo administración): darlo, cambiarle la contraseña o quitarlo
+    darAcceso: (id, password) => pedir(`/api/alumnos/${id}/acceso`, { method: 'PUT', body: { password } }),
+    quitarAcceso: (id) => pedir(`/api/alumnos/${id}/acceso`, { method: 'DELETE' }),
+    // Código del QR nuevo: el anterior deja de servir (si perdió el celular)
+    regenerarQr: (id) => pedir(`/api/alumnos/${id}/qr`, { method: 'POST' }),
 
     ingresos: () => pedir('/api/ingresos'),
     registrarIngreso: (dni) => pedir('/api/ingresos', { method: 'POST', body: { dni } }),
+    // Asistencia por QR (GA-20): el código aleatorio que el alumno muestra en su celular
+    registrarIngresoQr: (codigo) => pedir('/api/ingresos/qr', { method: 'POST', body: { codigo } }),
 
     // Planes de cuota: verlos, cualquiera con sesión; crear y editar, solo administración
     planes: () => pedir('/api/planes'),
@@ -68,6 +85,13 @@ export const api = {
     clases: () => pedir('/api/clases'),
     crearClase: (datos) => pedir('/api/clases', { method: 'POST', body: datos }),
     editarClase: (id, datos) => pedir(`/api/clases/${id}`, { method: 'PUT', body: datos }),
+
+    // Rutinas (GA-19): verlas, cualquiera del personal; crear y editar, solo administración
+    rutinas: () => pedir('/api/rutinas'),
+    crearRutina: (datos) => pedir('/api/rutinas', { method: 'POST', body: datos }),
+    editarRutina: (id, datos) => pedir(`/api/rutinas/${id}`, { method: 'PUT', body: datos }),
+    // { idDeLaRutina: cuántos alumnos la tienen }
+    conteosRutinas: () => pedir('/api/rutinas/conteos'),
 
     // Anular un pago (solo administración y solo el último del alumno; si no, la API responde 403 o 409)
     anularPago: (id) => pedir(`/api/pagos/${id}/anular`, { method: 'POST' }),

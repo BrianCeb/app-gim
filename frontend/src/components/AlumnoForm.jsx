@@ -4,6 +4,7 @@ import { api } from '../lib/api';
 import { fechaAISO, formatearFecha, hoyISO, sumarDuracion } from '../lib/fechas';
 import { formatearPrecio, textoClases, textoDuracion, textoPlan } from '../lib/planes';
 import { textoDias, textoHorario } from '../lib/clases';
+import { textoRutina } from '../lib/rutinas';
 import { validarMedio } from '../lib/pagos';
 import { achicarImagen } from '../lib/imagen';
 import { leerFichaSalud } from '../lib/archivo';
@@ -15,7 +16,7 @@ import SelectorMedio from './SelectorMedio';
 
 // Formulario para crear (alumno = null) o editar un alumno, incluida su foto
 export default function AlumnoForm({ alumno, onTerminar }) {
-    const { recargarAlumnos, planesActivos, clases, clasesActivas } = useDatos();
+    const { recargarAlumnos, planesActivos, clases, clasesActivas, rutinas, rutinasActivas } = useDatos();
     const avisar = useAvisos();
     const inputFoto = useRef(null);
     const inputFicha = useRef(null);
@@ -29,7 +30,9 @@ export default function AlumnoForm({ alumno, onTerminar }) {
         // Alta: si hay un solo plan, ya viene elegido. Edición: el plan que tiene el alumno
         plan: alumno?.plan?._id ?? (planesActivos.length === 1 ? planesActivos[0]._id : ''),
         // Clase (turno) opcional: '' = viene libremente, sin turno fijo
-        clase: alumno?.clase ?? ''
+        clase: alumno?.clase ?? '',
+        // Rutina asignada (GA-19). Opcional: el profe puede armársela después del alta
+        rutina: alumno?.rutina ?? ''
     });
     // Solo en el alta: el alta es el primer pago y queda en el historial con su medio (HU 12).
     // Al editar no se pide: editar no es cobrar
@@ -54,6 +57,11 @@ export default function AlumnoForm({ alumno, onTerminar }) {
     const claseActualInactiva = clases.find((c) => c._id === alumno?.clase && !c.activa);
     const opcionesClase = claseActualInactiva ? [...clasesActivas, claseActualInactiva] : clasesActivas;
     const claseElegida = opcionesClase.find((c) => c._id === datos.clase);
+    // Lo mismo con las rutinas: si el alumno tiene una que se desactivó, se la sigue ofreciendo
+    const rutinaActualInactiva = rutinas.find((r) => r._id === alumno?.rutina && !r.activa);
+    const opcionesRutina = rutinaActualInactiva ? [...rutinasActivas, rutinaActualInactiva] : rutinasActivas;
+    const rutinaElegida = opcionesRutina.find((r) => r._id === datos.rutina);
+
     // Aviso (no bloquea): la clase tiene más días por semana que los que cubre el plan
     const avisoClases =
         claseElegida && planElegido?.clasesPorSemana && claseElegida.dias.length > planElegido.clasesPorSemana
@@ -109,7 +117,14 @@ export default function AlumnoForm({ alumno, onTerminar }) {
 
         setGuardando(true);
         // clase vacía viaja como null: el backend lo entiende como "sin turno fijo"
-        const cuerpo = { ...datos, dni: normalizarDni(datos.dni), clase: datos.clase || null, ...(alumno ? {} : { medio }) };
+        // clase y rutina vacías viajan como null: el backend lo entiende como "sin turno fijo" y "sin rutina"
+        const cuerpo = {
+            ...datos,
+            dni: normalizarDni(datos.dni),
+            clase: datos.clase || null,
+            rutina: datos.rutina || null,
+            ...(alumno ? {} : { medio })
+        };
         let guardado;
         try {
             guardado = alumno ? await api.editarAlumno(alumno._id, cuerpo) : await api.crearAlumno(cuerpo);
@@ -228,6 +243,27 @@ export default function AlumnoForm({ alumno, onTerminar }) {
                                 <option key={c._id} value={c._id}>
                                     {c.nombre} · {textoDias(c.dias)} {textoHorario(c)}
                                     {c.activa ? '' : ' (ya no se dicta)'}
+                                </option>
+                            ))}
+                        </select>
+                    </Campo>
+                </div>
+
+                <div className="sm:col-span-2">
+                    <Campo
+                        etiqueta="Rutina"
+                        ayuda={
+                            rutinaElegida
+                                ? `${rutinaElegida.objetivo} · ${rutinaElegida.dias.length} ${rutinaElegida.dias.length === 1 ? 'día' : 'días'}. El alumno la ve desde su celular.`
+                                : 'Opcional: la rutina que le armó el profe. Se puede asignar o cambiar cuando quieras.'
+                        }
+                    >
+                        <select value={datos.rutina} onChange={cambiar('rutina')} className={claseInput(false)}>
+                            <option value="">Sin rutina asignada</option>
+                            {opcionesRutina.map((r) => (
+                                <option key={r._id} value={r._id}>
+                                    {r.nombre} · {textoRutina(r)}
+                                    {r.activa ? '' : ' (ya no se usa)'}
                                 </option>
                             ))}
                         </select>

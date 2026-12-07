@@ -13,7 +13,7 @@ import connectDB from './src/config/db.js';
 
 // 🧩 sesión
 import { NOMBRE_COOKIE, verificarConfigAuth, verificarToken } from './src/config/auth.js';
-import { requireAuth, requireRol } from './src/middlewares/auth.js';
+import { requireAlumno, requireAuth, requireRol } from './src/middlewares/auth.js';
 import Usuario from './src/dao/models/Usuario.js';
 
 // 🧩 rutas
@@ -24,6 +24,8 @@ import usuariosRouter from './src/routes/usuarios.router.js';
 import planesRouter from './src/routes/planes.router.js';
 import clasesRouter from './src/routes/clases.router.js';
 import pagosRouter from './src/routes/pagos.router.js';
+import rutinasRouter from './src/routes/rutinas.router.js';
+import miRouter from './src/routes/mi.router.js';
 
 // 🔧 configuración base
 dotenv.config();
@@ -79,10 +81,15 @@ app.use('/api/ingresos', requireAuth, ingresosRouter);
 app.use('/api/planes', requireAuth, planesRouter);
 // Clases (turnos): mismo criterio que los planes
 app.use('/api/clases', requireAuth, clasesRouter);
+// Rutinas (GA-19): mismo criterio que los planes y las clases
+app.use('/api/rutinas', requireAuth, rutinasRouter);
 // Pagos: anular es solo para administración (se controla en el router). El historial está en /api/alumnos/:id/pagos
 app.use('/api/pagos', requireAuth, pagosRouter);
 // Cuentas del personal: todo el router es solo para administración
 app.use('/api/usuarios', requireAuth, requireRol('administracion'), usuariosRouter);
+// La sección del alumno (GA-18): requireAlumno, no requireAuth. Son sesiones distintas,
+// así que una cuenta del personal tampoco entra acá (ni le hace falta)
+app.use('/api/mi', requireAlumno, miRouter);
 
 // ❓ rutas /api inexistentes: responder JSON, nunca HTML
 app.use('/api', (req, res) => {

@@ -1,5 +1,11 @@
 import mongoose from 'mongoose';
 import mongoosePaginate from 'mongoose-paginate-v2';
+import bcrypt from 'bcryptjs';
+import { randomBytes } from 'node:crypto';
+
+// Mismo costo de bcrypt que las cuentas del personal (ver Usuario.js)
+const RONDAS_BCRYPT = 10;
+export const PASSWORD_MIN = 8;
 
 const alumnoSchema = new mongoose.Schema({
     nombre: { type: String, required: true },
@@ -23,6 +29,49 @@ const alumnoSchema = new mongoose.Schema({
         url: { type: String, default: '' },
         fecha: { type: Date, default: null },
         vence: { type: Date, default: null }
+    },
+    // Rutina asignada (GA-19): la arma administración y el alumno la ve desde su sección.
+    // Opcional: un alumno nuevo puede no tener rutina todavía
+    rutina: { type: mongoose.Schema.Types.ObjectId, ref: 'Rutina', default: null, index: true },
+    // Acceso del alumno a su propia sección (GA-18). No es una cuenta de personal: el alumno
+    // entra con su DNI y una contraseña que le pone administración. Mientras no se le dé acceso,
+    // passwordHash está vacío y no puede iniciar sesión.
+    acceso: {
+        // select: false = el hash no viaja en las consultas salvo que se pida explícitamente
+        // con .select('+acceso.passwordHash') (lo hace solo el login del alumno)
+        passwordHash: { type: String, default: '', select: false },
+        // Igual que las cuentas del personal: el acceso se desactiva, nunca se borra
+        activo: { type: Boolean, default: false },
+        creadoEn: { type: Date, default: null }
+    },
+    // Código del QR de ingreso (GA-20): aleatorio, no deriva del DNI ni del _id, así no se puede
+    // adivinar ni enumerar. Se puede regenerar si el alumno pierde el celular.
+    // sparse: solo indexa a los que lo tienen, para que los alumnos viejos (sin código) no choquen
+    codigoQr: { type: String, default: '', index: { unique: true, sparse: true } }
+});
+
+// Código nuevo para el QR: 32 caracteres hexadecimales al azar (16 bytes).
+// randomBytes es criptográficamente seguro, a diferencia de Math.random()
+alumnoSchema.statics.generarCodigoQr = function () {
+    return randomBytes(16).toString('hex');
+};
+
+// Convierte la contraseña en texto en un hash para guardarlo (mismo criterio que Usuario)
+alumnoSchema.statics.hashearPassword = function (password) {
+    return bcrypt.hash(password, RONDAS_BCRYPT);
+};
+
+// Compara la contraseña escrita con el hash guardado (requiere haber traído acceso.passwordHash)
+alumnoSchema.methods.verificarPassword = function (password) {
+    if (!this.acceso?.passwordHash) return Promise.resolve(false);
+    return bcrypt.compare(password, this.acceso.passwordHash);
+};
+
+// El hash del acceso nunca se incluye al convertir a JSON (respuestas de la API)
+alumnoSchema.set('toJSON', {
+    transform: (doc, ret) => {
+        if (ret.acceso) delete ret.acceso.passwordHash;
+        return ret;
     }
 });
 
