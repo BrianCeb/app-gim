@@ -34,8 +34,13 @@ export default function AvisoIngreso({ abierto, fecha, tieneRutina, nombre, onCe
         return () => clearInterval(reloj);
     }, [abierto, tieneRutina, onVerRutina]);
 
+    // Se corta acá y no más abajo con <Modal abierto={false}>: lo que va adentro del modal se
+    // arma igual aunque el modal no se muestre, y sin fecha (que es lo normal mientras no hay
+    // aviso) formatear la hora tira RangeError y deja en blanco toda la sección del alumno
+    if (!abierto || !fecha) return null;
+
     return (
-        <Modal abierto={abierto} onCerrar={onCerrar} titulo="Entraste al gimnasio" ancho="sm:max-w-sm">
+        <Modal abierto onCerrar={onCerrar} titulo="Entraste al gimnasio" ancho="sm:max-w-sm">
             <div className="flex flex-col items-center text-center">
                 <span className="rounded-full bg-emerald-100 p-3 text-emerald-700">
                     <CircleCheckBig className="size-9" aria-hidden />
