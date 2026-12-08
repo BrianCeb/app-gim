@@ -58,6 +58,7 @@ La app abre en el **Inicio** (`/ingresar`): ingresá con el email y la contrase�
 - Los planes no se borran: se desactivan. Con un plan desactivado no se puede dar de alta ni cobrar.
 - Estado: **Vencido** si el vencimiento ya pasó; **Por vencer** si faltan tantos días o menos como el aviso del plan (3 en el Mensual); si no, **Al día**.
 - "Registrar pago" usa la fecha de hoy y el plan del alumno (se pueden cambiar), pide el medio de pago y recalcula el vencimiento.
+- Estadísticas muestra la recaudación por mes (solo administración): total, por medio de pago, por plan y los últimos 12 meses. Los pagos anulados no suman.
 - Cada pago queda en el historial con monto (precio del plan), medio y quién lo registró. Administración puede anular el último pago de un alumno: el vencimiento vuelve al anterior y el pago queda tachado, no se borra.
 - Las fechas se guardan a medianoche UTC y se muestran en formato argentino (dd/mm/aaaa).
 - Las fotos se achican en el navegador (máx. 400 px) y se guardan en MongoDB, en la colección `fotos`.
@@ -108,6 +109,7 @@ Todas las rutas `/api` piden sesión, salvo los dos login y el logout. Sin sesi�
 | POST | `/api/alumnos/:id/pago` | Registrar pago (`medio` obligatorio; `fechaPago` y `plan` opcionales: por defecto hoy y su plan) |
 | GET | `/api/alumnos/:id/pagos` | Historial de pagos del alumno (incluye los anulados) |
 | POST | `/api/pagos/:id/anular` | Anular el último pago del alumno (solo administración) |
+| GET | `/api/pagos/recaudacion?meses=12` | Recaudación por mes (solo administración) |
 | GET / PUT / DELETE | `/api/alumnos/:id/foto` | Ver / subir (`imagen` en base64) / quitar foto |
 | GET / PUT / DELETE | `/api/alumnos/:id/ficha` | Ver / subir (`archivo` en base64 + `fecha` del apto) / quitar la ficha de salud |
 | PUT / DELETE | `/api/alumnos/:id/acceso` | Dar o cambiar la contraseña de la app / quitarle el acceso — **solo administración** |

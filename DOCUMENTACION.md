@@ -73,7 +73,7 @@ La aplicación tiene dos lados, con dos tipos de sesión distintos:
 | **Clases** (`/clases`) | Turnos del gimnasio: días, horario y cuántos alumnos tiene cada uno. La ven los dos roles; crear, editar y activar o desactivar es solo de administración. |
 | **Alumnos** | Listado completo con el plan de cada alumno; búsqueda por nombre, apellido o DNI (sin importar tildes ni puntos); filtro por estado; alta (con plan, rutina y medio del primer pago), edición, eliminación con confirmación, registro de pago, foto y ficha de salud; aviso y filtro de a quién le falta el apto físico o lo tiene vencido; y el botón **Dar acceso a la app**, que le crea al alumno la contraseña con la que entra a su sección (solo administración, GA-18). |
 | **Pagos** | Alumnos ordenados por vencimiento (los más urgentes primero), con su plan y precio vigente; filtro por estado; botón para registrar el pago con su medio (se puede cambiar de plan al pagar) y botón **Historial** con todos los pagos del alumno (HU 12). |
-| **Estadísticas** | Gráfico de barras de asistencias por día (últimos 30 días), promedio diario, total de alumnos y gráfico de torta con el estado de las cuotas. |
+| **Estadísticas** | **Recaudación por mes** (HU 13): total, cantidad de pagos, monto por medio de pago y por plan, diferencia con el mes anterior y gráfico de los últimos 12 meses. Debajo, asistencias por día (últimos 30 días), promedio diario, total de alumnos y gráfico de torta con el estado de las cuotas. La recaudación es solo para administración. |
 | **Ajustes → Planes** (`/planes`) | Planes de cuota: alta (nombre, duración, precio, días de aviso y clases por semana), edición, activar o desactivar. Muestra cuántos alumnos tiene cada plan. Solo administración. |
 
 | **Ajustes → Rutinas** (`/rutinas`) | Catálogo de rutinas de entrenamiento: alta y edición (nombre, objetivo, días y ejercicios con series, repeticiones y notas), activar o desactivar. Muestra cuántos alumnos tiene asignada cada una. Solo administración (GA-19). |
@@ -215,6 +215,17 @@ Confirmadas por Brian (16/11/2026):
 - Los alumnos cargados antes de la HU 12 **arrancan con el historial vacío**: de esos pagos no se sabe
   el monto ni el medio, y no se inventan registros.
 - El historial lo ven los dos roles, desde el botón "Historial" de Pagos.
+
+### Recaudación por mes (HU 13)
+Confirmadas por Brian (16/11/2026):
+- Cada pago cuenta en el mes de su **fecha de pago**, no en el que se cargó (si pagó el 30/11 y se
+  cargó el 1/12, cuenta en noviembre).
+- Los pagos **anulados no suman**.
+- La recaudación **empieza en noviembre de 2026**: los pagos anteriores a la HU 12 no guardaban el
+  monto. Los meses anteriores no se muestran (mostrarlos en $ 0 confundiría).
+- Para el mes elegido se ve: total, cantidad de pagos, monto por medio de pago (para controlar la
+  caja), monto por plan y diferencia con el mes anterior. Debajo, un gráfico de los últimos 12 meses.
+- Solo administración, dentro de Estadísticas. Inicio, Panel y Pagos no cambian.
 
 ### Cuentas del personal (HU 10)
 Decididas por el equipo (Sprint 1):
@@ -450,9 +461,9 @@ gimnasio-app/
         ├── index.css
         ├── pages/                  # Inicio, Panel, Ingresos, Clases, Alumnos, Pagos, Estadísticas, Planes, Rutinas, Personal
         │   └── alumno/             # las tres pantallas del alumno: MiCarnet, MiRutina, MisAsistencias (GA-18)
-        ├── components/             # Layout, LayoutAlumno, RutaProtegida, AlumnoForm, UsuarioForm, PlanForm, RutinaForm, AjustesTabs, IngresoRapido, EscanerQr, CodigoQr, AccesoAlumno, RegistrarPago, SelectorMedio, HistorialPagos, Modal, ui
+        ├── components/             # Layout, LayoutAlumno, RutaProtegida, AlumnoForm, UsuarioForm, PlanForm, RutinaForm, AjustesTabs, IngresoRapido, EscanerQr, CodigoQr, AccesoAlumno, RegistrarPago, SelectorMedio, HistorialPagos, Recaudacion, AvisoIngreso, Modal, ui
         ├── context/                # AuthContext (sesión), DatosContext (datos + Socket.io), AvisosContext (toasts)
-        ├── hooks/                  # custom hooks: useAuth, useHistorialPagos, useFiltroEstado, useBuscarAlumno, useMiPerfil, useMisAsistencias, useMiRutina
+        ├── hooks/                  # custom hooks: useAuth, useHistorialPagos, useFiltroEstado, useBuscarAlumno, useRecaudacion, useMiPerfil, useMisAsistencias, useMiRutina
         └── lib/                    # api.js, permisos.js, fechas.js, alumnos.js, planes.js, pagos.js, rutinas.js, imagen.js
 ```
 
@@ -580,6 +591,18 @@ también (el pago y el alumno). Se guardan dentro de una **transacción de Mongo
 sin su pago en el historial, ni un pago anulado con el alumno sin restaurar. MongoDB Atlas lo permite
 porque siempre funciona como *replica set*.
 
+**Recaudación con `aggregate` (HU 13):** en vez de traer todos los pagos y sumarlos en JavaScript,
+la base hace el trabajo con un *pipeline* de agregación:
+1. `$match`: solo los pagos vigentes (`anulado.fecha` vacío) entre el primer día del mes inicial y el
+   primer día del mes siguiente al actual.
+2. `$facet`: tres agrupaciones sobre los mismos pagos en un solo viaje a la base. Cada una usa
+   `$group` con `$dateToString` (`"%Y-%m"`) para el mes y `$sum` para sumar: totales por mes, por mes
+   y medio, y por mes y plan (con el nombre guardado en el pago).
+
+Al servidor solo llegan los totales. Después la ruta completa con $ 0 los meses sin pagos, para que el
+gráfico no tenga huecos. Como las fechas de pago están a medianoche UTC, agrupar por mes en UTC da el
+mes correcto.
+
 **¿Por qué solo se anula el último?** Cada pago guarda cómo estaba el alumno justo antes. Si se anulan
 en orden (del último hacia atrás), volver al estado anterior siempre es correcto. Anular uno del medio
 obligaría a recalcular todos los que vinieron después.
@@ -640,6 +663,7 @@ revés) también da **403**.
 | DELETE | `/api/alumnos/:id` | **admin** | Eliminar alumno, su foto y su ficha de salud (sus pagos se conservan) | 200, 400 (ID inválido), 403, 404 |
 | POST | `/api/alumnos/:id/pago` | sesión | Registrar pago (`medio` obligatorio; `fechaPago` opcional, por defecto hoy; `plan` opcional, por defecto el suyo, tiene que estar activo). Devuelve el alumno y, en `pago`, el registro del historial | 200, 400, 404 |
 | GET | `/api/alumnos/:id/pagos` | sesión | Historial de pagos del alumno, del más reciente al más viejo (incluye los anulados) | 200, 400, 404 |
+| GET | `/api/pagos/recaudacion?meses=12` | **admin** | Recaudación por mes desde noviembre de 2026 hasta el mes actual (`meses` entre 1 y 24, por defecto 12): `[{ mes, total, cantidad, porMedio, porPlan }]` | 200, 400 (`meses` inválido), 403 |
 | POST | `/api/pagos/:id/anular` | **admin** | Anular el último pago vigente del alumno (el alumno vuelve al estado anterior) | 200, 400 (ID inválido), 403, 404, 409 (no es el último, ya anulado o es el del alta) |
 | GET | `/api/alumnos/:id/ficha` | sesión | Obtener la ficha de salud (PDF o imagen, `inline`) | 200 (archivo), 404 |
 | PUT | `/api/alumnos/:id/ficha` | sesión | Subir la ficha (`archivo` como data URL base64, `fecha` del apto obligatoria y no futura, `nombreArchivo` opcional). Calcula el vencimiento al año | 200, 400, 404, 413 (más de 4 MB) |
@@ -804,6 +828,14 @@ Respuesta `201 Created`: el alumno guardado con `_id`, `dni: "12345678"`,
   plan, medio, hasta cuándo cubre y quién lo registró. Los anulados se ven tachados, con quién y cuándo
   los anuló. La confirmación de anular aparece dentro del mismo modal (no una ventana sobre otra) y dice
   a qué fecha vuelve el vencimiento.
+- **Recaudación (`Recaudacion` + custom hook `useRecaudacion`):** el hook trae los datos y guarda el
+  mes elegido por su nombre (`"2026-11"`), no por su posición, para que no salte a otro mes cuando llegan
+  datos nuevos. Calcula también el mes anterior y la diferencia. Se actualiza solo: cuando se registra o
+  anula un pago, el servidor avisa `alumnos:cambio`, `DatosContext` recarga los alumnos y el hook toma
+  ese cambio como señal para volver a pedir la recaudación. El componente va de lo general a lo
+  particular (total, desglose, evolución), muestra los 4 medios aunque alguno esté en $ 0, y no usa
+  verde, amarillo ni rojo porque en la app esos colores significan el estado de la cuota. Tocar una
+  barra del gráfico elige ese mes; el selector hace lo mismo con teclado.
 - **Ajustes con pestañas:** Planes y Personal son dos rutas (`/planes`, `/personal`) con pestañas
   arriba (`AjustesTabs`). El ítem "Ajustes" del menú queda marcado en las dos.
 - **Pantalla Personal:** la lista de cuentas no va en `DatosContext` porque solo la usa esta pantalla:
@@ -1116,6 +1148,18 @@ sus pagos se borraron al terminar):
 Pendiente de probar: volver al **plan anterior** al anular (hace falta un segundo plan activo) y
 anular con una cuenta real de recepción.
 
+### Recaudación por mes (HU 13)
+Probado en local contra la base real con pagos de prueba cargados directo en la colección (se borraron
+al terminar):
+
+| Prueba | Resultado |
+|---|---|
+| Sin sesión | 401 |
+| 3 pagos vigentes de noviembre (efectivo, transferencia, débito), 1 anulado de noviembre, 1 de octubre y 1 de diciembre | Noviembre: $ 118.000 en 3 pagos; por medio 25.000 / 25.000 / 68.000; por plan Trimestral 68.000 (1) y Mensual 50.000 (2). El anulado, el de octubre (antes del inicio) y el de diciembre (mes que todavía no llegó) no suman |
+| `meses=1` y `meses=24` | 200, solo noviembre (la recaudación empieza ese mes) |
+| `meses=0`, `25`, `abc`, `2.5` | 400 |
+| Lista de meses simulando estar en febrero y en diciembre de 2027 | 2026-11 a 2027-02 / 2027-01 a 2027-12 (cambio de año correcto) |
+
 Pruebas de aceptación a completar en producción (lista de verificación):
 
 - [ ] La aplicación carga por HTTPS desde un único enlace, en ventana privada y en celular.
@@ -1144,6 +1188,7 @@ Pruebas de aceptación a completar en producción (lista de verificación):
 - [ ] Cobrar con cada medio de pago y verlo en el historial con el monto correcto.
 - [ ] Con administración: anular el último pago y ver que el vencimiento vuelve al anterior.
 - [ ] Con recepción: ver el historial, sin el botón "Anular".
+- [ ] Recaudación: cobrar una cuota y ver que el total del mes sube solo en Estadísticas.
 
 ### Asistencia por nombre y ficha de salud (25/11/2026)
 
@@ -1267,6 +1312,7 @@ Problemas encontrados (o riesgos previstos) durante el desarrollo y cómo se res
 | Los ingresos se vinculaban al alumno por DNI: al corregir un DNI, los ingresos anteriores aparecían como "Alumno eliminado". | El ingreso guarda el `_id` del alumno (y el DNI como dato histórico); script de migración para los ingresos viejos. |
 | La cuota vencía siempre a los 30 días: no servía para planes semanales o trimestrales, y "mes" no era mes calendario. | Planes de cuota (HU 11): el vencimiento se calcula según la duración del plan, en meses calendario o días fijos, con reglas para pago adelantado y tarde. |
 | Vulnerabilidades en dependencias (`npm audit`: Mongoose, Engine.IO, body-parser). | `npm audit fix` dentro de las mismas versiones mayores; 0 vulnerabilidades. |
+| Administración no sabía cuánto se recaudaba por mes ni cuánto había en efectivo. | Recaudación por mes (HU 13) calculada en la base con `aggregate`, con desglose por medio de pago y por plan. |
 | Solo se guardaba el último pago: no se sabía cuánto se cobró ni cómo, y un pago cargado por error no se podía deshacer. | Historial de pagos (HU 12): colección `pagos` con monto, medio y quién lo registró; anulación del último pago, con transacción. |
 | Después de "Salir", el login recordaba la última pantalla (la próxima persona caía ahí). | `AuthContext` registra si la sesión se cerró a propósito y `RutaProtegida` no la recuerda en ese caso. |
 
@@ -1277,7 +1323,6 @@ Problemas encontrados (o riesgos previstos) durante el desarrollo y cómo se res
 - **Paginación** del listado de alumnos (la librería ya está instalada; se pospuso a propósito).
 - **Editar la fecha de pago** desde "Editar alumno" cambia el vencimiento, pero no el historial: es
   una corrección de datos, no un pago. Si se usa mucho, convendría corregir desde el historial.
-- Reportes de recaudación (HU 13).
 - Reglas de prórroga, pagos parciales, pase diario, control de días por semana y descuentos.
 - Pruebas automatizadas (por ejemplo, con Vitest y Supertest).
 - Bloquear o advertir el ingreso con cuota vencida según lo que decida el gimnasio.
@@ -1323,6 +1368,8 @@ CORS y hizo la aplicación más fiable para su uso real en el gimnasio.
 - **Middleware:** función de Express que se ejecuta antes de la ruta y puede dejar pasar o cortar el
   pedido (por ejemplo, `requireAuth`).
 - **Custom hook:** función propia que empieza con `use` y reúne hooks de React para reutilizarlos
-  (por ejemplo, `useAuth`, `useHistorialPagos` y `useFiltroEstado`).
+  (por ejemplo, `useAuth`, `useHistorialPagos`, `useFiltroEstado` y `useRecaudacion`).
+- **Aggregate (agregación):** consulta de MongoDB que filtra, agrupa y calcula (sumas, cantidades) dentro
+  de la base, en etapas (`$match`, `$group`, `$facet`), y devuelve solo el resultado.
 - **Transacción:** grupo de cambios en la base que se guardan todos juntos o ninguno (si uno falla, se
   deshacen los demás).

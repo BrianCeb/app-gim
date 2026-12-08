@@ -3,6 +3,7 @@ import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer,
 import { useDatos } from '../context/DatosContext';
 import { ESTADOS, diaArgentinoISO, estadoPago, formatearFechaCorta, hoyISO, sumarDias } from '../lib/fechas';
 import { Cargando, Encabezado, Tarjeta } from '../components/ui';
+import Recaudacion from '../components/Recaudacion';
 
 const DIAS_GRAFICO = 30;
 
@@ -35,6 +36,11 @@ export default function EstadisticasPage() {
         <>
             <Encabezado titulo="Estadísticas" descripcion="Se actualizan solas cuando hay asistencias o pagos nuevos." />
 
+            {/* HU 13: la recaudación va primero, es lo que más consulta administración.
+                Esta pantalla ya es solo de administración (permiso "estadisticas") */}
+            <Recaudacion />
+
+            <h2 className="mt-10 mb-4 text-lg font-semibold text-slate-900">Asistencia y cuotas</h2>
             <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
                 <Tarjeta className="p-4">
                     <p className="text-sm text-slate-500">Asistencias (30 días)</p>
