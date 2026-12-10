@@ -6,6 +6,9 @@ export const OBJETIVOS = ['Fuerza', 'Tonificación', 'Resistencia', 'Bajar de pe
 export const MAX_DIAS = 7;
 export const MAX_EJERCICIOS = 20;
 
+// Niveles que se le pueden pedir a la IA (HU 22). Mismo listado que backend/src/services/ia.js
+export const NIVELES = ['Principiante', 'Intermedio', 'Avanzado'];
+
 // Un día y un ejercicio vacíos, para arrancar el formulario y para el botón "Agregar"
 export const ejercicioVacio = () => ({ nombre: '', series: '3', repeticiones: '12', notas: '' });
 export const diaVacio = (numero) => ({ titulo: `Día ${numero}`, ejercicios: [ejercicioVacio()] });

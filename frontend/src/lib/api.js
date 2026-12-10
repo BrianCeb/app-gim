@@ -93,6 +93,12 @@ export const api = {
     // { idDeLaRutina: cuántos alumnos la tienen }
     conteosRutinas: () => pedir('/api/rutinas/conteos'),
 
+    // ¿El servidor tiene configurada la IA? (HU 22) Si no, el panel para proponer no se muestra
+    estadoIa: () => pedir('/api/rutinas/ia/estado'),
+    // Propone una rutina con IA (solo administración). NO la guarda: devuelve un borrador
+    // { nombre, objetivo, dias } que cae en el formulario para revisarlo y guardarlo a mano
+    sugerirRutina: (datos) => pedir('/api/rutinas/sugerir', { method: 'POST', body: datos }),
+
     // Anular un pago (solo administración y solo el último del alumno; si no, la API responde 403 o 409)
     anularPago: (id) => pedir(`/api/pagos/${id}/anular`, { method: 'POST' }),
     // Recaudación de los últimos meses (solo administración, HU 13), del más viejo al más nuevo

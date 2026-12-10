@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { CircleAlert, GripVertical, Plus, Trash2 } from 'lucide-react';
+import { CircleAlert, GripVertical, Plus, Sparkles, Trash2 } from 'lucide-react';
 import { api } from '../lib/api';
 import { MAX_DIAS, MAX_EJERCICIOS, OBJETIVOS, aCuerpoRutina, diaVacio, ejercicioVacio, validarRutina } from '../lib/rutinas';
+import SugerirRutinaIA from './SugerirRutinaIA';
 import { Boton, BotonIcono, Campo, claseInput } from './ui';
 
 /* ===============================
@@ -25,6 +26,9 @@ export default function RutinaForm({ rutina, onGuardado, onCancelar }) {
     const [errores, setErrores] = useState({});
     const [errorGeneral, setErrorGeneral] = useState('');
     const [guardando, setGuardando] = useState(false);
+    // Si esta rutina salió de una propuesta de la IA (HU 22). Solo cambia el cartel de arriba:
+    // lo que se guarda es exactamente lo que quedó en los campos después de revisarlo
+    const [vieneDeIa, setVieneDeIa] = useState(false);
 
     // Limpia el error del campo que se está tocando: el aviso se va al corregirlo
     const limpiarError = (clave) => {
@@ -94,6 +98,23 @@ export default function RutinaForm({ rutina, onGuardado, onCancelar }) {
         setErrores({});
     };
 
+    // Recibe el borrador de la IA y lo escribe en el formulario, como si lo hubiera tipeado
+    // administración. Desde acá en adelante no hay nada distinto: se corrige y se guarda igual
+    // que cualquier rutina. Las series vuelven a texto porque los campos son inputs
+    const aplicarPropuesta = (propuesta) => {
+        setDatos({
+            nombre: propuesta.nombre,
+            objetivo: propuesta.objetivo,
+            dias: propuesta.dias.map((dia) => ({
+                titulo: dia.titulo,
+                ejercicios: dia.ejercicios.map((e) => ({ ...e, series: String(e.series) }))
+            }))
+        });
+        setErrores({});
+        setErrorGeneral('');
+        setVieneDeIa(true);
+    };
+
     const guardar = async (e) => {
         e.preventDefault();
         setErrorGeneral('');
@@ -119,6 +140,21 @@ export default function RutinaForm({ rutina, onGuardado, onCancelar }) {
                 <div role="alert" className="flex gap-2 rounded-lg bg-rose-50 p-3 text-sm text-rose-700">
                     <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
                     {errorGeneral}
+                </div>
+            )}
+
+            {/* La propuesta con IA es solo para rutinas nuevas: sobre una que ya existe y que
+                puede tener alumnos asignados, reemplazar todos los ejercicios de un saque sería
+                pisar el trabajo del profe sin querer */}
+            {esNueva && <SugerirRutinaIA onPropuesta={aplicarPropuesta} />}
+
+            {vieneDeIa && (
+                <div role="status" className="flex gap-2 rounded-lg bg-violet-50 p-3 text-sm text-violet-900 ring-1 ring-violet-200">
+                    <Sparkles className="mt-0.5 size-4 shrink-0" aria-hidden />
+                    <span>
+                        Esta rutina la propuso la IA. Revisá los ejercicios, las series y las repeticiones, y corregí
+                        lo que haga falta: se guarda tal como quede acá.
+                    </span>
                 </div>
             )}
 
