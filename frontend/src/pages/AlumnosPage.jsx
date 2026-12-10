@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { FileText, Pencil, Search, Smartphone, Trash2, UserPlus, Users, Wallet } from 'lucide-react';
+import { ClipboardList, FileText, Pencil, Search, Smartphone, Trash2, UserPlus, Users, Wallet } from 'lucide-react';
 import { useDatos } from '../context/DatosContext';
 import { useAvisos } from '../context/AvisosContext';
 import { useAuth } from '../hooks/useAuth';
@@ -12,6 +12,7 @@ import { nombreCompleto, normalizarDni, textoBuscable } from '../lib/alumnos';
 import { fichaARevisar } from '../lib/fichaSalud';
 import AlumnoForm from '../components/AlumnoForm';
 import AccesoAlumno from '../components/AccesoAlumno';
+import HistorialEntrenamientos from '../components/HistorialEntrenamientos';
 import RegistrarPago from '../components/RegistrarPago';
 import { Confirmacion, Modal } from '../components/Modal';
 import {
@@ -44,6 +45,8 @@ export default function AlumnosPage() {
     const [eliminando, setEliminando] = useState(null);
     // Acceso del alumno a la app (GA-18): null = cerrado, objeto alumno = abierto
     const [dandoAcceso, setDandoAcceso] = useState(null);
+    // Lo que el alumno anotó en su rutina (HU 23): null = cerrado, objeto alumno = abierto
+    const [viendoEntrenamientos, setViendoEntrenamientos] = useState(null);
     const [borrando, setBorrando] = useState(false);
 
     // Custom hook: el mismo filtro por estado que Pagos (acá el filtro vive solo en memoria)
@@ -88,6 +91,11 @@ export default function AlumnosPage() {
             </BotonIcono>
             <BotonIcono etiqueta="Editar" onClick={() => setFormulario(alumno)}>
                 <Pencil className="size-4.5" />
+            </BotonIcono>
+            {/* Lo que fue anotando en su rutina desde el celular (HU 23). Lo ven los dos roles,
+                igual que las rutinas */}
+            <BotonIcono etiqueta="Ver sus entrenamientos" onClick={() => setViendoEntrenamientos(alumno)}>
+                <ClipboardList className="size-4.5" />
             </BotonIcono>
             {/* Dar acceso a la app es de administración, igual que las cuentas del personal.
                 El ícono se pinta en verde cuando el alumno ya entra, para verlo en el listado.
@@ -251,6 +259,8 @@ export default function AlumnosPage() {
             {pagando && <RegistrarPago alumno={pagando} onCerrar={() => setPagando(null)} />}
 
             {dandoAcceso && <AccesoAlumno alumno={dandoAcceso} onCerrar={() => setDandoAcceso(null)} />}
+
+            {viendoEntrenamientos && <HistorialEntrenamientos alumno={viendoEntrenamientos} onCerrar={() => setViendoEntrenamientos(null)} />}
 
             <Confirmacion
                 abierto={eliminando !== null}
