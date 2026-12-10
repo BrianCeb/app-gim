@@ -6,12 +6,16 @@ import FichaSalud from '../dao/models/FichaSalud.js';
 import Plan from '../dao/models/Plan.js';
 import Clase from '../dao/models/Clase.js';
 import Rutina from '../dao/models/Rutina.js';
+import SesionEntrenamiento from '../dao/models/SesionEntrenamiento.js';
 import Pago, { MEDIOS_PAGO } from '../dao/models/Pago.js';
 import { calcularVencimiento, sumarDuracion } from '../utils/vencimiento.js';
 import { requireRol } from '../middlewares/auth.js';
 import { SALA_PERSONAL } from '../utils/salas.js';
 
 const router = express.Router();
+
+// Cuántas sesiones de entrenamiento se le muestran a administración (HU 23)
+const SESIONES_A_MOSTRAR = 30;
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const FOTO_REGEX = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/;
@@ -619,4 +623,32 @@ router.post('/:id/qr', requireRol('administracion'), async (req, res) => {
     }
 });
 
+/* ===============================
+   📋 LOS ENTRENAMIENTOS DE UN ALUMNO (HU 23)
+   Lo que el alumno fue marcando y anotando en su rutina: con cuánto peso hizo cada ejercicio,
+   cuántas repeticiones le salieron y en cuál falló. Es lo que le permite al profe ajustarle la
+   rutina con datos en vez de preguntarle "¿cómo venís?".
+
+   Lo ven los dos roles, igual que las rutinas: recepción también responde consultas. El alumno
+   ve lo suyo por /api/mi/entrenamientos, que no recibe ningún id.
+================================= */
+router.get('/:id/entrenamientos', async (req, res) => {
+    try {
+        const alumno = await Alumno.findById(req.params.id).select('_id');
+        if (!alumno) return res.status(404).json({ error: 'Alumno no encontrado' });
+
+        const sesiones = await SesionEntrenamiento.find({ alumno: alumno._id })
+            .sort({ fecha: -1, diaIndice: 1 })
+            .limit(SESIONES_A_MOSTRAR)
+            .populate('rutina', 'nombre');
+
+        res.json(sesiones);
+    } catch (error) {
+        if (error.name === 'CastError') return res.status(400).json({ error: 'ID de alumno inválido.' });
+        console.error('Error al obtener los entrenamientos del alumno:', error);
+        res.status(500).json({ error: 'Error al obtener los entrenamientos' });
+    }
+});
+
 export default router;
+

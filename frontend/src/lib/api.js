@@ -46,6 +46,10 @@ export const api = {
     misAsistencias: () => pedir('/api/mi/asistencias'),
     // Devuelve null si todavía no le asignaron ninguna
     miRutina: () => pedir('/api/mi/rutina'),
+    // Lo que marcó hoy en su rutina y las veces anteriores (HU 23): { hoy, anteriores }
+    misEntrenamientos: () => pedir('/api/mi/entrenamientos'),
+    // Guarda la lista entera del día: qué tildó y qué anotó en cada ejercicio
+    guardarEntrenamiento: (diaIndice, ejercicios) => pedir('/api/mi/entrenamientos', { method: 'PUT', body: { diaIndice, ejercicios } }),
 
     alumnos: () => pedir('/api/alumnos'),
     // El alta es el primer pago: datos incluye plan y medio de pago (HU 12)
@@ -58,6 +62,8 @@ export const api = {
         pedir(`/api/alumnos/${id}/pago`, { method: 'POST', body: { fechaPago, plan, medio } }),
     // Historial de pagos del alumno, del más reciente al más viejo (incluye los anulados)
     historialPagos: (id) => pedir(`/api/alumnos/${id}/pagos`),
+    // Lo que el alumno fue anotando en su rutina (HU 23), del más reciente al más viejo
+    entrenamientosDeAlumno: (id) => pedir(`/api/alumnos/${id}/entrenamientos`),
     subirFoto: (id, imagen) => pedir(`/api/alumnos/${id}/foto`, { method: 'PUT', body: { imagen } }),
     eliminarFoto: (id) => pedir(`/api/alumnos/${id}/foto`, { method: 'DELETE' }),
     // Ficha de salud (apto físico): el PDF o la foto en base64 y la fecha del certificado.
