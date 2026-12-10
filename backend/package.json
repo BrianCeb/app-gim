@@ -10,7 +10,8 @@
     "migrar:ingresos": "node scripts/vincularIngresos.js",
     "migrar:planes": "node scripts/migrarPlanes.js",
     "seed:demo": "node scripts/seedDemo.js",
-    "seed:rutinas": "node scripts/seedRutinas.js"
+    "seed:rutinas": "node scripts/seedRutinas.js",
+    "probar:ia": "node scripts/probarIa.mjs"
   },
   "keywords": [],
   "author": "",
