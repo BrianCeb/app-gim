@@ -23,13 +23,18 @@ const PUERTO_IA = 3998;
    🎭 EL PROVEEDOR DE IA FALSO
    Contesta lo que le diga la variable "guion" de cada caso
 ================================= */
+// Puede ser una respuesta (se repite siempre) o una lista, una por intento: así se prueba
+// que el servidor reintenta cuando la primera sale mal
 let guion = null;
+let llamadas = 0;
 
 const proveedorFalso = createServer((req, res) => {
     let cuerpo = '';
     req.on('data', (t) => (cuerpo += t));
     req.on('end', () => {
-        const { estado = 200, texto, crudo } = guion ?? {};
+        const actual = Array.isArray(guion) ? guion[Math.min(llamadas, guion.length - 1)] : guion;
+        llamadas++;
+        const { estado = 200, texto, crudo } = actual ?? {};
         res.writeHead(estado, { 'Content-Type': 'application/json' });
         if (crudo !== undefined) return res.end(crudo); // respuesta que no es la esperada
         if (estado !== 200) return res.end(JSON.stringify({ error: { message: 'error de prueba' } }));
@@ -65,6 +70,7 @@ const comprobar = (titulo, condicion, detalle = '') => {
 };
 
 // Una rutina bien armada, como la devolvería el modelo
+// Una rutina bien armada: un día con cuatro ejercicios, que es lo que se le pide al modelo
 const rutinaBuena = (nombre = 'Full body para arrancar') => ({
     nombre,
     objetivo: 'Fuerza',
@@ -81,7 +87,10 @@ const rutinaBuena = (nombre = 'Full body para arrancar') => ({
     ]
 });
 
-const sugerir = (cuerpo) => pedir('/api/rutinas/sugerir', { method: 'POST', body: JSON.stringify(cuerpo) });
+const sugerir = (cuerpo) => {
+    llamadas = 0; // cada pedido empieza a leer el guion desde el principio
+    return pedir('/api/rutinas/sugerir', { method: 'POST', body: JSON.stringify(cuerpo) });
+};
 const pedidoNormal = { objetivo: 'Fuerza', dias: 1, nivel: 'Principiante', notas: '' };
 
 /* ===============================
@@ -120,32 +129,69 @@ async function main() {
     comprobar('las series son número, no texto', typeof buena.datos?.dias?.[0]?.ejercicios?.[0]?.series === 'number');
     comprobar('las repeticiones quedan como texto', buena.datos?.dias?.[0]?.ejercicios?.[0]?.repeticiones === '8 a 10');
 
-    console.log('\n🧹 Una propuesta descuidada se acomoda, no se rechaza');
+console.log('\n🧹 Una propuesta descuidada se acomoda, no se rechaza');
     guion = {
         texto: JSON.stringify({
             nombre: 'Rutina desordenada',
             objetivo: 'Hipertrofia', // objetivo que no existe en el sistema
-            dias: Array.from({ length: 9 }, (_, i) => ({
-                // 9 días: más de los que acepta una rutina
-                titulo: `Día ${i + 1}`,
-                ejercicios: [{ nombre: 'Sentadilla', series: '4', repeticiones: 12 }] // series como texto, sin notas
-            }))
+            dias: [
+                {
+                    titulo: 'Día 1',
+                    // 25 ejercicios: más de los que acepta una rutina. Series como texto,
+                    // repeticiones como número y sin notas, que es como suele contestar un modelo
+                    ejercicios: Array.from({ length: 25 }, (_, i) => ({ nombre: `Ejercicio ${i + 1}`, series: '4', repeticiones: 12 }))
+                }
+            ]
         })
     };
     const sucia = await sugerir({ ...pedidoNormal, objetivo: 'Resistencia' });
     comprobar('responde 200', sucia.estado === 200, `estado ${sucia.estado}`);
-    comprobar('recorta a 7 días', sucia.datos?.dias?.length === 7, `vinieron ${sucia.datos?.dias?.length}`);
+    comprobar('recorta a 20 ejercicios', sucia.datos?.dias?.[0]?.ejercicios?.length === 20, `vinieron ${sucia.datos?.dias?.[0]?.ejercicios?.length}`);
     comprobar('pone el objetivo pedido si el de la IA no existe', sucia.datos?.objetivo === 'Resistencia');
     comprobar('convierte las series a número', sucia.datos?.dias?.[0]?.ejercicios?.[0]?.series === 4);
     comprobar('las repeticiones pasan a texto', sucia.datos?.dias?.[0]?.ejercicios?.[0]?.repeticiones === '12');
 
+    console.log('\n📏 Si la IA no devuelve los días pedidos, se le vuelve a pedir');
+    const unDia = JSON.stringify(rutinaBuena('Un solo día'));
+    guion = { texto: unDia }; // siempre contesta 1 día, aunque se le pidan 3
+    const pocosDias = await sugerir({ ...pedidoNormal, dias: 3 });
+    comprobar('no se la queda: responde 502', pocosDias.estado === 502, `estado ${pocosDias.estado}`);
+    comprobar('lo dice sin tecnicismos', /como se le pidió/i.test(pocosDias.datos?.error ?? ''), pocosDias.datos?.error);
+    comprobar('y lo intentó más de una vez', llamadas > 1, `intentos: ${llamadas}`);
+
+    console.log('\n🔁 Si la primera sale mal y la segunda bien, el usuario no se entera');
+    guion = [{ texto: unDia }, { texto: JSON.stringify({ ...rutinaBuena('Rutina del segundo intento'), dias: [rutinaBuena().dias[0], { ...rutinaBuena().dias[0], titulo: 'Día 2 · Tren inferior' }] }) }];
+    const segundoIntento = await sugerir({ ...pedidoNormal, dias: 2 });
+    comprobar('responde 200 con la buena', segundoIntento.estado === 200, `estado ${segundoIntento.estado}`);
+    comprobar('trae los 2 días pedidos', segundoIntento.datos?.dias?.length === 2);
+    comprobar('hubo exactamente 2 intentos', llamadas === 2, `intentos: ${llamadas}`);
+
+    console.log('\n⏳ Un límite por minuto se espera y se reintenta');
+    guion = [{ estado: 429, crudo: JSON.stringify({ error: { message: 'Rate limit reached ... tokens per minute (TPM). Please try again in 0.3s.' } }) }, { texto: JSON.stringify(rutinaBuena('Rutina después de esperar')) }];
+    const trasEsperar = await sugerir(pedidoNormal);
+    comprobar('termina respondiendo 200', trasEsperar.estado === 200, `estado ${trasEsperar.estado}`);
+    comprobar('hubo 2 intentos', llamadas === 2, `intentos: ${llamadas}`);
+
+    console.log('\n🧱 Un 400 de JSON mal armado se reintenta; uno de modelo inexistente, no');
+    guion = [{ estado: 400, crudo: JSON.stringify({ error: { code: 'json_validate_failed', message: 'Failed to validate JSON' } }) }, { texto: JSON.stringify(rutinaBuena('Rutina del reintento')) }];
+    const jsonRoto = await sugerir(pedidoNormal);
+    comprobar('el JSON mal armado se reintenta y sale', jsonRoto.estado === 200, `estado ${jsonRoto.estado}`);
+
     console.log('\n🚫 Una propuesta incompleta NO entra');
-    guion = { texto: JSON.stringify({ nombre: 'Media rutina', objetivo: 'Fuerza', dias: [{ titulo: 'Día 1', ejercicios: [] }] }) };
+    // Tiene los días y los ejercicios que se pidieron, así que pasa la verificación del servicio,
+    // pero un ejercicio no tiene nombre: lo tiene que frenar la validación del router, la misma
+    // que usa una rutina escrita a mano
+    const conUnoRoto = (roto) => ({
+        nombre: 'Media rutina',
+        objetivo: 'Fuerza',
+        dias: [{ titulo: 'Día 1', ejercicios: [{ nombre: 'Sentadilla', series: 3, repeticiones: '10', notas: '' }, { nombre: 'Press', series: 3, repeticiones: '10', notas: '' }, roto] }]
+    });
+    guion = { texto: JSON.stringify(conUnoRoto({ nombre: '', series: 3, repeticiones: '10' })) };
     const incompleta = await sugerir(pedidoNormal);
     comprobar('responde 502', incompleta.estado === 502, `estado ${incompleta.estado}`);
     comprobar('lo dice en castellano', /incompleta/i.test(incompleta.datos?.error ?? ''), incompleta.datos?.error);
 
-    guion = { texto: JSON.stringify({ nombre: 'Sin series', objetivo: 'Fuerza', dias: [{ titulo: 'Día 1', ejercicios: [{ nombre: 'Sentadilla', series: 'muchas', repeticiones: '10' }] }] }) };
+    guion = { texto: JSON.stringify(conUnoRoto({ nombre: 'Sentadilla búlgara', series: 'muchas', repeticiones: '10' })) };
     const seriesMal = await sugerir(pedidoNormal);
     comprobar('un ejercicio sin series válidas tampoco entra', seriesMal.estado === 502, `estado ${seriesMal.estado}`);
 
@@ -166,7 +212,8 @@ async function main() {
 
     guion = { estado: 429 };
     const limite = await sugerir(pedidoNormal);
-    comprobar('límite alcanzado → avisa que mañana se renueva', limite.estado === 502 && /límite/i.test(limite.datos?.error ?? ''), limite.datos?.error);
+    comprobar('límite del día → avisa que mañana se renueva', limite.estado === 502 && /mañana/i.test(limite.datos?.error ?? ''), limite.datos?.error);
+    comprobar('y ese no se reintenta, porque esperar no lo arregla', llamadas === 1, `intentos: ${llamadas}`);
 
     guion = { estado: 404 };
     const modeloMal = await sugerir(pedidoNormal);

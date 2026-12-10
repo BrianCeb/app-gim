@@ -1047,7 +1047,7 @@ Es la única parte del sistema que consulta un servicio de inteligencia artifici
 
 **Errores.** Cada falla del proveedor se traduce a un mensaje en castellano para el mostrador: clave rechazada, límite diario alcanzado, modelo inexistente, demora de más de 25 s, respuesta que no es JSON. En todos los casos la rutina se puede seguir armando a mano.
 
-**Pruebas.** `npm run probar:ia --prefix backend` levanta un proveedor falso en `localhost` y corre **31 comprobaciones** sin necesitar clave ni internet: la propuesta buena, la descuidada que se acomoda, la incompleta que se rechaza, los errores del proveedor, la validación de lo que manda la pantalla, el nombre repetido, el caso sin clave, el caso sin sesión y que no quede nada guardado en la base.
+**Pruebas.** `npm run probar:ia --prefix backend` levanta un proveedor falso en `localhost` y corre **41 comprobaciones** sin necesitar clave ni internet: la propuesta buena, la descuidada que se acomoda, la incompleta que se rechaza, los errores del proveedor, la validación de lo que manda la pantalla, el nombre repetido, el caso sin clave, el caso sin sesión y que no quede nada guardado en la base.
 
 ---
 
