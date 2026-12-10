@@ -70,6 +70,7 @@ La app abre en el **Inicio** (`/ingresar`): ingresá con el email y la contrase�
 - El alumno **solo lee** lo suyo: su carnet con el QR, su rutina y sus asistencias. No puede cambiar nada ni ver a otros alumnos.
 - El **QR** lleva un código al azar de 32 caracteres, no el DNI: una foto del QR no revela nada, y administración puede renovarlo si el alumno pierde el celular. El alumno muestra el QR y recepción lo escanea con la cámara; escanear registra exactamente la misma asistencia que escribir el DNI.
 - Una **rutina** es un catálogo que arma administración (hasta 7 días con hasta 20 ejercicios cada uno) y se le asigna una a cada alumno. Es opcional, y las rutinas no se borran: se desactivan.
+- **La IA propone, el gimnasio decide (HU 22).** Al crear una rutina, administración puede pedir una propuesta a un modelo de lenguaje indicando objetivo, días por semana, nivel y una aclaración libre. La propuesta **no se guarda**: cae en el formulario para revisarla y corregirla, y pasa por las mismas validaciones que una rutina escrita a mano. Si no hay clave configurada, el panel no aparece y todo sigue funcionando a mano.
 - Para la demo: `npm run seed:demo --prefix backend -- --aplicar` carga 20 alumnos ficticios (DNI `99xxxxxx`) con asistencias, pagos y fichas; `npm run seed:rutinas --prefix backend -- --aplicar` agrega 3 rutinas de ejemplo y las reparte entre ellos. Los dos se deshacen con `-- --borrar --aplicar`.
 
 ## Roles
@@ -126,6 +127,7 @@ Todas las rutas `/api` piden sesión, salvo los dos login y el logout. Sin sesi�
 | PUT | `/api/planes/:id` | Editar plan (mismos campos + `activo`) — **solo administración** |
 | GET | `/api/rutinas` | Rutinas (cualquier rol); `/api/rutinas/conteos` dice cuántos alumnos tiene cada una |
 | POST / PUT | `/api/rutinas` y `/api/rutinas/:id` | Crear o editar rutina (`nombre, objetivo, dias`; al editar, también `activa`) — **solo administración** |
+| POST | `/api/rutinas/sugerir` | Propone una rutina con IA (`objetivo, dias, nivel, notas`) y **la devuelve sin guardarla** — **solo administración**. `/api/rutinas/ia/estado` dice si hay clave configurada |
 | GET | `/api/mi/perfil`, `/api/mi/asistencias`, `/api/mi/rutina` | Lo que ve el alumno de sí mismo — **solo sesión de alumno** |
 | GET | `/api/usuarios` | Cuentas del personal — **solo administración** (igual que las tres siguientes) |
 | POST | `/api/usuarios` | Crear cuenta (`nombre, email, rol, password`) |
@@ -144,6 +146,7 @@ Los errores siempre vuelven como JSON: `{ "error": "mensaje para mostrar" }`.
    - **Start Command:** `npm start`
    - **Health Check Path:** `/healthz`
    - **Environment:** `MONGO_URI` = tu URI de Atlas (secreto), `JWT_SECRET` = una clave larga y distinta de la de desarrollo (secreto), `NODE_ENV` = `production` (activa la cookie `Secure`) y `NODE_VERSION` = `22`
+   - **Para la propuesta de rutinas con IA (opcional):** `IA_API_KEY` (secreto). Sin ella la app funciona igual, solo que no se ofrece el botón. `IA_URL` e `IA_MODELO` solo hacen falta si se cambia de proveedor; los valores de cada uno están comentados en `backend/.env.example`. La clave gratuita se saca en <https://console.groq.com> → *API Keys*.
    - **Plan:** uno pago (Starter) para que el servicio no se "duerma". El gratuito se apaga tras 15 min sin uso y tarda en despertar.
 > **Por qué el build usa `--include=dev`:** con `NODE_ENV=production`, `npm ci` saltea las devDependencies, y `vite` es una devDependency del frontend. Sin ese flag el build falla con `vite: not found` (exit 127). La variable se deja igual porque en ejecución activa la cookie `Secure`.
 

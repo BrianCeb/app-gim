@@ -1029,6 +1029,28 @@ Si el build falla, sigue funcionando la versión anterior.
 > Estado: al momento de esta documentación el despliegue final y la URL de producción están
 > pendientes de confirmar. Completar aquí la URL definitiva y el costo mensual del plan.
 
+## 14.b Propuesta de rutinas con IA (HU 22)
+
+Es la única parte del sistema que consulta un servicio de inteligencia artificial, y está acotada a propósito.
+
+**Qué hace.** En *Rutinas → Nueva rutina*, administración indica objetivo, días por semana, nivel y una aclaración libre sobre el alumno. `POST /api/rutinas/sugerir` consulta al modelo y devuelve una rutina completa.
+
+**Qué no hace, y por qué.** No escribe en la base. La propuesta vuelve como borrador y se carga en el mismo formulario de siempre: administración la revisa, la corrige y la guarda con el botón de siempre. Una rutina mal armada es un problema de salud, no un error de tipeo, así que siempre la aprueba una persona.
+
+**Cómo se trata la respuesta.** Como datos de afuera, sin confianza:
+
+1. `acomodarPropuesta()` normaliza lo que vino (series a número, recortes a `MAX_DIAS` y `MAX_EJERCICIOS`, objetivo dentro de la lista).
+2. La misma `validarDatos()` que valida una rutina escrita a mano decide si pasa. Si no pasa, se responde 502 y no se muestra nada a medias.
+3. Si el nombre propuesto ya existe, se le agrega un número: el índice único de `Rutina.nombre` no lo rechazaría recién al guardar.
+
+**Proveedor.** `backend/src/services/ia.js` habla por `fetch` (sin librerías nuevas) con cualquier servicio compatible con la API de OpenAI, configurado en `IA_URL`, `IA_MODELO` e `IA_API_KEY`. Groq, Gemini y OpenAI usan la misma forma, así que cambiar de proveedor no toca código. Sin clave, `GET /api/rutinas/ia/estado` devuelve `{ activa: false }` y el panel no se dibuja.
+
+**Errores.** Cada falla del proveedor se traduce a un mensaje en castellano para el mostrador: clave rechazada, límite diario alcanzado, modelo inexistente, demora de más de 25 s, respuesta que no es JSON. En todos los casos la rutina se puede seguir armando a mano.
+
+**Pruebas.** `npm run probar:ia --prefix backend` levanta un proveedor falso en `localhost` y corre **31 comprobaciones** sin necesitar clave ni internet: la propuesta buena, la descuidada que se acomoda, la incompleta que se rechaza, los errores del proveedor, la validación de lo que manda la pantalla, el nombre repetido, el caso sin clave, el caso sin sesión y que no quede nada guardado en la base.
+
+---
+
 ## 15. Pruebas realizadas
 
 - Conexión local del backend con MongoDB Atlas (`✅ Conectado a MongoDB`).
