@@ -9,6 +9,16 @@ export const MAX_EJERCICIOS = 20;
 // Niveles que se le pueden pedir a la IA (HU 22). Mismo listado que backend/src/services/ia.js
 export const NIVELES = ['Principiante', 'Intermedio', 'Avanzado'];
 
+// Cómo se lee lo que el alumno anotó en 'repeticiones' (HU 23).
+// El campo es texto libre a propósito: en una rutina conviven "12", "8, 8, 6", "15 minutos" y
+// "30 segundos". Agregarle "reps" a todo da "15 minutos reps", así que solo se agrega cuando lo
+// anotado son números, y el resto se muestra tal cual lo escribieron
+export const textoRepeticiones = (valor) => {
+    const texto = String(valor ?? '').trim();
+    if (!texto) return '';
+    return /[a-zA-ZáéíóúñÁÉÍÓÚÑ]/.test(texto) ? texto : `${texto} reps`;
+};
+
 // Un día y un ejercicio vacíos, para arrancar el formulario y para el botón "Agregar"
 export const ejercicioVacio = () => ({ nombre: '', series: '3', repeticiones: '12', notas: '' });
 export const diaVacio = (numero) => ({ titulo: `Día ${numero}`, ejercicios: [ejercicioVacio()] });
