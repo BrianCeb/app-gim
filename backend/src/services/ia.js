@@ -30,6 +30,18 @@ const MODELO_POR_DEFECTO = 'openai/gpt-oss-20b';
 // Si el modelo tarda más que esto, se corta: en el mostrador nadie espera media hora
 const LIMITE_MS = 25000;
 
+// Techo de la respuesta, por día pedido, más un margen fijo. Medido: un día bien armado ocupa
+// unos 300 tokens. El techo importa porque el plan gratuito descuenta del límite por minuto lo
+// que la respuesta PODRÍA ocupar; sin techo, dos pedidos seguidos lo agotan
+const TOKENS_POR_DIA = 560;
+const TOKENS_BASE = 400;
+
+// Los modelos gpt-oss "piensan" antes de contestar, y ese pensamiento también gasta tokens del
+// límite por minuto. Para armar una rutina no hace falta: con el esfuerzo bajo contestan igual de
+// bien y usan casi la mitad. Solo se manda a esos modelos, porque los demás proveedores rechazan
+// los parámetros que no conocen
+const esGptOss = (modelo) => /gpt-oss/i.test(modelo);
+
 // Cuántas veces se le pide al modelo antes de darse por vencido (ver el comentario de la llamada)
 const INTENTOS = 3;
 
@@ -61,38 +73,18 @@ export const iaConfigurada = () => Boolean(leerConfig().clave);
 
 const INSTRUCCIONES = `Sos un profesor de educación física argentino que arma rutinas para un gimnasio de barrio.
 
-Devolvé SIEMPRE y SOLO un objeto JSON con esta forma exacta:
-{
-  "nombre": "texto corto que describa la rutina",
-  "objetivo": uno de ${JSON.stringify(OBJETIVOS)},
-  "dias": [
-    {
-      "titulo": "Día 1 · Tren superior",
-      "ejercicios": [
-        { "nombre": "Press de banca", "series": 4, "repeticiones": "8 a 10", "notas": "Descanso 90 s" }
-      ]
-    }
-  ]
-}
+Contestá SOLO un objeto JSON con esta forma:
+{"nombre":"texto corto","objetivo":uno de ${JSON.stringify(OBJETIVOS)},"dias":[{"titulo":"Día 1 · Tren superior","ejercicios":[{"nombre":"Press de banca","series":4,"repeticiones":"8 a 10","notas":"Descanso 90 s"}]}]}
 
-Reglas que no se negocian:
-- "series" es un número entero de 1 a 20.
-- "repeticiones" es TEXTO: "12", "8 a 10", "al fallo", "30 segundos".
-- "notas" es texto corto y puede ir vacío (""). Nunca pongas pesos en kilos: no sabés cuánto levanta la persona.
-- Cada día tiene entre 4 y 6 ejercicios, y nunca más de ${MAX_EJERCICIOS}.
-- **Los días tienen que ser distintos entre sí**: repartí el trabajo del cuerpo y no repitas el
-  mismo día dos veces con otro título.
-- En los ejercicios de cardio (cinta, bicicleta, elíptico, remo ergómetro), "repeticiones" lleva
-  **minutos**, no segundos ni repeticiones: "15 minutos", "10 a 12 minutos". Los segundos se usan
-  solo para ejercicios isométricos como la plancha.
-- Devolvé **exactamente** la cantidad de días que te piden, ni uno más ni uno menos, y nunca
-  más de ${MAX_DIAS_PEDIDOS}.
-- Usá nombres de ejercicios como se dicen en Argentina y que se puedan hacer en un gimnasio
-  chico: mancuernas, barra, poleas, máquinas básicas y peso del cuerpo. Nada de aparatos raros.
-- Si te avisan de una lesión o una limitación, evitá los ejercicios que la compliquen y dejá
-  dicho en "notas" por qué elegiste el reemplazo.
-- Escribí todo en castellano.
-- No agregues ningún texto fuera del JSON.`;
+Reglas:
+- "series": entero de 1 a 20. "repeticiones": TEXTO ("12", "8 a 10", "al fallo", "15 minutos").
+- "notas": texto corto, puede ir vacío. Nunca pongas kilos: no sabés cuánto levanta la persona.
+- Exactamente la cantidad de días que te piden (máximo ${MAX_DIAS_PEDIDOS}), distintos entre sí, repartiendo el trabajo del cuerpo.
+- De 4 a 6 ejercicios por día, nunca más de ${MAX_EJERCICIOS}.
+- En cardio (cinta, bicicleta, elíptico, remo), "repeticiones" va en MINUTOS. Los segundos son solo para isométricos como la plancha.
+- Ejercicios como se dicen en Argentina y que se hagan en un gimnasio chico: mancuernas, barra, poleas, máquinas básicas y peso del cuerpo.
+- Si te avisan de una lesión, evitá lo que la complique y explicá el reemplazo en "notas".
+- Todo en castellano. Nada de texto fuera del JSON.`;
 
 // El pedido concreto. El texto libre de administración entra acá, entre comillas y al final:
 // aunque alguien escriba una instrucción rara, lo único que se hace con la respuesta es
@@ -148,7 +140,7 @@ async function unIntento(cuerpo) {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${clave}` },
             signal: reloj.signal,
-            body: JSON.stringify({ model: modelo, ...cuerpo })
+            body: JSON.stringify({ model: modelo, ...(esGptOss(modelo) ? { reasoning_effort: 'low' } : {}), ...cuerpo })
         });
     } catch (error) {
         if (error.name === 'AbortError') {
@@ -196,6 +188,10 @@ async function unIntento(cuerpo) {
     }
 
     const datos = await respuesta.json().catch(() => null);
+    if (datos?.usage) {
+        const u = datos.usage;
+        console.log('IA: ' + u.prompt_tokens + ' + ' + u.completion_tokens + ' = ' + u.total_tokens + ' tokens');
+    }
     const texto = datos?.choices?.[0]?.message?.content;
     if (!texto) {
         console.error('IA: respuesta sin contenido', JSON.stringify(datos)?.slice(0, 500));
@@ -223,6 +219,7 @@ export async function sugerirRutina({ objetivo, dias, nivel, notas }) {
     if (!iaConfigurada()) throw new Error('La propuesta con IA no está configurada en el servidor.');
 
     const cuerpo = {
+        max_tokens: TOKENS_BASE + TOKENS_POR_DIA * dias,
         // El modo JSON obliga al modelo a contestar un objeto JSON válido y no un texto con la
         // rutina escrita en prosa, que es lo que haría si se lo pedimos nomás
         response_format: { type: 'json_object' },
