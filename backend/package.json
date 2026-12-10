@@ -11,7 +11,9 @@
     "migrar:planes": "node scripts/migrarPlanes.js",
     "seed:demo": "node scripts/seedDemo.js",
     "seed:rutinas": "node scripts/seedRutinas.js",
-    "probar:ia": "node scripts/probarIa.mjs"
+    "seed:entrenamientos": "node scripts/seedEntrenamientos.js",
+    "probar:ia": "node scripts/probarIa.mjs",
+    "probar:entrenamientos": "node scripts/probarEntrenamientos.mjs"
   },
   "keywords": [],
   "author": "",
