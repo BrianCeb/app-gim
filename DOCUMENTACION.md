@@ -2,7 +2,7 @@
 
 Proyecto final de la carrera de programación.
 Autor: Brian Cebrero
-Fecha de la documentación: noviembre de 2026
+Fecha de la documentación: noviembre de 2026 · última actualización: 12 de diciembre de 2026 (HU 22 y HU 23)
 
 ---
 
@@ -71,12 +71,12 @@ La aplicación tiene dos lados, con dos tipos de sesión distintos:
 | **Panel** | Registrar una asistencia por DNI o por nombre; ver asistencias del día, cantidad de alumnos al día, por vencer y vencidos, y cuántas fichas de salud hay que revisar; lista de "cuotas a revisar" con botón "Pagó". |
 | **Asistencia** (`/ingresos`) | Registrar la entrada de tres formas: buscando por DNI o por nombre, marcando con un clic al alumno en la lista de la clase que está pasando, o escaneando con la cámara el código QR que el alumno muestra en su celular (GA-20). Además, el listado de asistencias de cualquier día (hora, alumno, estado de su cuota). En los datos sigue llamándose *ingreso*: cambió el lenguaje de la interfaz, no el modelo. |
 | **Clases** (`/clases`) | Turnos del gimnasio: días, horario y cuántos alumnos tiene cada uno. La ven los dos roles; crear, editar y activar o desactivar es solo de administración. |
-| **Alumnos** | Listado completo con el plan de cada alumno; búsqueda por nombre, apellido o DNI (sin importar tildes ni puntos); filtro por estado; alta (con plan, rutina y medio del primer pago), edición, eliminación con confirmación, registro de pago, foto y ficha de salud; aviso y filtro de a quién le falta el apto físico o lo tiene vencido; y el botón **Dar acceso a la app**, que le crea al alumno la contraseña con la que entra a su sección (solo administración, GA-18). |
+| **Alumnos** | Historial de entrenamientos de cada alumno desde su ficha (HU 23). Listado completo con el plan de cada alumno; búsqueda por nombre, apellido o DNI (sin importar tildes ni puntos); filtro por estado; alta (con plan, rutina y medio del primer pago), edición, eliminación con confirmación, registro de pago, foto y ficha de salud; aviso y filtro de a quién le falta el apto físico o lo tiene vencido; y el botón **Dar acceso a la app**, que le crea al alumno la contraseña con la que entra a su sección (solo administración, GA-18). |
 | **Pagos** | Alumnos ordenados por vencimiento (los más urgentes primero), con su plan y precio vigente; filtro por estado; botón para registrar el pago con su medio (se puede cambiar de plan al pagar) y botón **Historial** con todos los pagos del alumno (HU 12). |
 | **Estadísticas** | **Recaudación por mes** (HU 13): total, cantidad de pagos, monto por medio de pago y por plan, diferencia con el mes anterior y gráfico de los últimos 12 meses. Debajo, asistencias por día (últimos 30 días), promedio diario, total de alumnos y gráfico de torta con el estado de las cuotas. La recaudación es solo para administración. |
 | **Ajustes → Planes** (`/planes`) | Planes de cuota: alta (nombre, duración, precio, días de aviso y clases por semana), edición, activar o desactivar. Muestra cuántos alumnos tiene cada plan. Solo administración. |
 
-| **Ajustes → Rutinas** (`/rutinas`) | Catálogo de rutinas de entrenamiento: alta y edición (nombre, objetivo, días y ejercicios con series, repeticiones y notas), activar o desactivar. Muestra cuántos alumnos tiene asignada cada una. Solo administración (GA-19). |
+| **Ajustes → Rutinas** (`/rutinas`) | Catálogo de rutinas de entrenamiento: alta y edición (nombre, objetivo, días y ejercicios con series, repeticiones y notas), activar o desactivar. Muestra cuántos alumnos tiene asignada cada una. Al crear una, el botón **Proponer con IA** completa el formulario con una propuesta que hay que revisar antes de guardar (HU 22, sección 14.b). Solo administración (GA-19). |
 | **Ajustes → Personal** (`/personal`) | Cuentas para ingresar a la app: alta (nombre, email, rol y contraseña), edición, activar o desactivar con confirmación y cambio de contraseña. Solo administración. |
 
 ### Secciones del alumno (GA-18)
@@ -84,7 +84,7 @@ La aplicación tiene dos lados, con dos tipos de sesión distintos:
 | Sección | Qué muestra |
 |---|---|
 | **Mi carnet** (`/mi`) | Su código QR para entrar al gimnasio, su nombre y DNI, el estado de su cuota con la fecha de vencimiento, su plan, su turno y el estado de su apto físico. |
-| **Mi rutina** (`/mi/rutina`) | La rutina que le asignó administración, con una tarjeta por día y los ejercicios con series y repeticiones. Si todavía no tiene una, lo dice. |
+| **Mi rutina** (`/mi/rutina`) | La rutina que le asignó administración, con una tarjeta por día y los ejercicios con series y repeticiones. Si todavía no tiene una, lo dice. Cada día se abre como una **lista para ir tildando**, con barra de progreso, el peso y las repeticiones que le salieron, y lo que hizo la última vez (HU 23, sección 14.c). |
 | **Asistencias** (`/mi/asistencias`) | Cuántas veces entró esta semana y en los últimos 30 días, un aviso si se pasó de las clases por semana que cubre su plan, y la lista de sus últimas 40 asistencias. |
 
 El alumno **solo lee**: no puede cambiar nada de su ficha ni ver datos de otros alumnos.
@@ -105,7 +105,8 @@ Cada cuenta tiene uno de dos roles. El menú muestra solo las secciones permitid
 | Estadísticas | — | ✔ |
 | Ajustes → Rutinas (crear, editar, activar o desactivar rutinas) | — | ✔ |
 | Dar o quitarle a un alumno el acceso a la app, y renovarle el QR | — | ✔ |
-| Asignarle una rutina a un alumno desde su ficha | ✔ | ✔ |
+| Asignarle una rutina a un alumno desde su ficha, y ver su historial de entrenamientos | ✔ | ✔ |
+| Pedir una propuesta de rutina con inteligencia artificial (HU 22) | — | ✔ |
 | Ajustes → Personal (gestionar las cuentas) | — | ✔ |
 
 > Los permisos son un supuesto del equipo, pendiente de confirmar con la dueña del gimnasio.
@@ -276,6 +277,32 @@ Decididas con Brian el 4/12/2026:
 - Tener rutina es **opcional**: un alumno sin rutina usa la app igual.
 - Las rutinas **no se borran: se desactivan**, como los planes y las clases. Una rutina desactivada
   no se puede elegir para un alumno nuevo, pero el alumno que ya la tenía la sigue viendo.
+
+### Propuesta de rutina con IA (HU 22)
+
+- La propuesta **nunca se guarda sola**: vuelve como borrador al mismo formulario de alta y la crea
+  una persona. Una rutina mal armada es un problema de salud, no un error de tipeo.
+- Lo que propone el servicio pasa por **las mismas validaciones que una rutina escrita a mano**. Si no
+  pasa, no se muestra a medias: se avisa y se puede volver a pedir.
+- Solo **administración** puede pedir una propuesta. Recepción sigue viendo las rutinas, como antes.
+- Si el servicio no está disponible o se llegó al límite del día, las rutinas **se siguen armando a
+  mano**: la aplicación no depende de él.
+
+### Registro del entrenamiento (HU 23)
+
+- El alumno marca los ejercicios de **su** rutina y anota con cuánto peso y cuántas repeticiones le
+  salieron. Un alumno solo puede ver y cargar lo suyo.
+- **Una sesión por alumno, por día de la rutina, por día del almanaque.** Si cierra la aplicación en
+  medio del entrenamiento y vuelve, encuentra lo que ya había marcado; la semana siguiente, el mismo
+  día arranca en blanco y lo anterior queda en el historial.
+- **Se guarda solo, sin botón de guardar.** Se usa con el celular en la mano entre serie y serie.
+- Los **nombres de los ejercicios los pone el servidor** leyendo la rutina del alumno: la pantalla solo
+  manda qué tildó y qué anotó. Así nadie puede guardarse un entrenamiento de ejercicios que no están
+  en su rutina.
+- Si el profesor le cambia la rutina mientras el alumno la tiene abierta, el guardado responde **409**
+  y la pantalla le pide actualizar: no se mezcla lo viejo con lo nuevo.
+- **Administración y recepción ven el historial** desde la ficha del alumno, con los ejercicios que
+  **no** hizo marcados en gris: ver que siempre se saltea el mismo es lo que le sirve al profesor.
 
 ## 6. Arquitectura
 
@@ -641,6 +668,36 @@ queda más corto.
 `repeticiones` se guarda como **texto y no como número** a propósito: en una rutina real se escribe
 "10 a 12", "al fallo" o "30 segundos", y un número obligaría a inventar una regla para cada caso.
 
+### Colección `sesionentrenamientos` (modelo `SesionEntrenamiento`, HU 23)
+La hoja del cuaderno de entrenamiento del alumno: qué día entrenó, qué ejercicios de su rutina marcó
+como hechos y qué anotó en cada uno.
+
+| Campo | Tipo | Detalle |
+|---|---|---|
+| `alumno` | ObjectId | Referencia a `Alumno`. Obligatorio. |
+| `rutina` | ObjectId | Referencia a `Rutina`: qué rutina estaba haciendo ese día. |
+| `diaIndice` | Number | Qué día de la rutina (0 en adelante). |
+| `diaTitulo` | String | Copia del título del día ("Día 1 · Empuje"). |
+| `fecha` | Date | Medianoche UTC del día del almanaque argentino (`utils/dias.js`). |
+| `ejercicios[]` | Array | Hasta `MAX_EJERCICIOS`. Cada uno: `nombre`, `hecho` (booleano), `peso`, `repeticiones` y `nota`. |
+| `createdAt`, `updatedAt` | Date | Las agrega Mongoose. |
+
+Índices: `{ alumno, fecha, diaIndice }` **único** —es la regla "una sesión por alumno, por día de la
+rutina, por día del almanaque", la misma forma que ya tiene la asistencia— y `{ alumno, fecha: -1 }`
+para leer el historial del más nuevo al más viejo.
+
+Tres decisiones que conviene explicar:
+
+- **El nombre del ejercicio y el título del día se copian** en lugar de apuntar a la rutina. La rutina
+  cambia: si el profesor le cambia los ejercicios en marzo, lo que el alumno hizo en enero tiene que
+  seguir leyéndose como lo que hizo en enero.
+- **`peso` y `repeticiones` son texto, no números.** En el gimnasio se anota "20", "20 kg", "barra
+  sola", "con banda", "12, 10, 8" o "llegué a 6". Un número obligaría a inventar una regla para cada
+  caso, igual que pasa con `repeticiones` en la rutina.
+- **La fecha es el día del almanaque argentino, no el del servidor.** Render corre en el exterior, así
+  que "hoy" se calcula con `hoyEnArgentina()`, que devuelve medianoche UTC del día local. Es lo que
+  hace que la clave única funcione.
+
 ## 10. API REST
 
 Todas las respuestas son JSON. Los errores tienen siempre el formato `{ "error": "mensaje" }`.
@@ -691,6 +748,11 @@ revés) también da **403**.
 | GET | `/api/mi/perfil` | **alumno** | Sus datos: nombre, DNI, plan, turno, estado de la cuota, apto físico y su código QR | 200, 401 |
 | GET | `/api/mi/asistencias` | **alumno** | Sus últimas 40 asistencias y los totales de la semana y de los últimos 30 días | 200, 401 |
 | GET | `/api/mi/rutina` | **alumno** | La rutina que tiene asignada, o `null` | 200, 401 |
+| GET | `/api/mi/entrenamientos` | **alumno** | Lo que marcó hoy y sus sesiones anteriores, para "la última vez" y el historial (HU 23) | 200, 401 |
+| PUT | `/api/mi/entrenamientos` | **alumno** | Guardar lo que marcó de un día (`diaIndice` y la lista entera de `ejercicios`). Crea la sesión del día o la actualiza (HU 23) | 200, 400 (ese día no es de su rutina), 401, 409 (sin rutina asignada, o la rutina cambió) |
+| GET | `/api/alumnos/:id/entrenamientos` | sesión | Las últimas 30 sesiones del alumno, para el historial de su ficha (HU 23) | 200, 400, 404 |
+| POST | `/api/rutinas/sugerir` | **admin** | Pedir una propuesta de rutina (objetivo, días, nivel y aclaración libre). **No guarda nada**: devuelve el borrador (HU 22) | 200, 400, 403, 502 (la propuesta no pasó la validación), 503 (el servicio no contesta) |
+| GET | `/api/rutinas/ia/estado` | **admin** | Si hay clave cargada; sin ella el panel de la propuesta no se dibuja (HU 22) | 200 |
 | GET | `/api/usuarios` | **admin** | Cuentas del personal (activas primero, por nombre), sin el hash | 200, 403 |
 | POST | `/api/usuarios` | **admin** | Crear cuenta (`nombre`, `email`, `rol`, `password`) | 201, 400, 403, 409 (email repetido) |
 | PUT | `/api/usuarios/:id` | **admin** | Editar `nombre`, `email`, `rol` y `activo` (booleano, obligatorio) | 200, 400 (datos inválidos o cambio sobre la propia cuenta), 403, 404, 409 (email repetido o último admin) |
@@ -1049,6 +1111,66 @@ Es la única parte del sistema que consulta un servicio de inteligencia artifici
 
 **Pruebas.** `npm run probar:ia --prefix backend` levanta un proveedor falso en `localhost` y corre **41 comprobaciones** sin necesitar clave ni internet: la propuesta buena, la descuidada que se acomoda, la incompleta que se rechaza, los errores del proveedor, la validación de lo que manda la pantalla, el nombre repetido, el caso sin clave, el caso sin sesión y que no quede nada guardado en la base.
 
+**Estado.** Publicada el **10/12/2026**, cuando se cargó `IA_API_KEY` en el hosting. Sin esa variable la
+función no existe para el usuario: `GET /api/rutinas/ia/estado` devuelve `{ activa: false }` y el panel
+no se dibuja, así que la aplicación funciona igual que antes.
+
+---
+
+## 14.c Registro del entrenamiento (HU 23)
+
+El cuaderno de entrenamiento del alumno, adentro de la aplicación. Toca dos pantallas: **Mi rutina**,
+del lado del alumno, y el historial de entrenamientos en la **ficha del alumno**, del lado del personal.
+
+**Qué hace.** El alumno abre un día de su rutina y la ve como una lista para ir tildando, con una barra
+que dice cuántos ejercicios completó. Al tildar uno puede anotar el peso, las repeticiones que le
+salieron y una nota libre. Debajo de cada ejercicio aparece **lo que hizo la última vez**
+("la última vez: 17 kg · 8 a 10"), que es lo que convierte la anotación en algo útil.
+
+**Se guarda solo.** No hay botón de guardar: se usa de parado, con una mano, entre serie y serie, y un
+botón en ese contexto es un paso que se olvida. La pantalla espera `ESPERA_GUARDADO = 900 ms` desde la
+última tecla o el último toque y recién ahí manda el pedido, así tildar cinco ejercicios seguidos no
+dispara cinco llamadas. Un texto con `aria-live="polite"` dice si está guardando, si guardó o si falló.
+
+**Se manda el día entero, no ejercicio por ejercicio.** Son pocos datos y evita que cinco pedidos
+seguidos lleguen desordenados y se pisen. El servidor hace `findOneAndUpdate` con `upsert`: la primera
+marca del día crea la sesión y las siguientes la actualizan, sin que la pantalla tenga que saber cuál
+de las dos cosas está haciendo.
+
+**Qué valida el servidor.** Nada de lo que manda el navegador se toma como válido:
+
+1. Si el alumno no tiene rutina asignada → **409** (el pedido está bien armado; lo que no da es su
+   situación).
+2. Si `diaIndice` no es un día de **su** rutina → **400**.
+3. Si la cantidad de ejercicios no coincide con la del día → **409** con "Tu rutina cambió": pasa
+   cuando el profesor la editó mientras el alumno la tenía abierta.
+4. Los **nombres** salen de la rutina, no del cuerpo del pedido. Del navegador solo se toman `hecho`,
+   `peso`, `repeticiones` y `nota`, recortados a 20, 40 y 200 caracteres.
+5. Si dos pedidos del mismo alumno crean la misma sesión a la vez, el índice único tira `11000` y se
+   responde **409**: el segundo pierde la carrera, pero el dato ya quedó guardado por el primero.
+
+**Lo que ve el personal.** `GET /api/alumnos/:id/entrenamientos` devuelve las últimas
+`SESIONES_A_MOSTRAR = 30` sesiones, de la más nueva a la más vieja. El componente
+`HistorialEntrenamientos.jsx` las muestra en la ficha con la fecha, el día de la rutina, cuántos
+ejercicios completó y las anotaciones; los que **no** hizo quedan en gris, porque ver que siempre se
+saltea el mismo es lo que le sirve al profesor.
+
+**Archivos.** `backend/src/dao/models/SesionEntrenamiento.js`, las rutas de
+`backend/src/routes/mi.router.js` y `alumnos.router.js`, `backend/src/utils/dias.js`,
+`frontend/src/hooks/useMisEntrenamientos.js`, `frontend/src/pages/alumno/MiRutinaPage.jsx` y
+`frontend/src/components/HistorialEntrenamientos.jsx`.
+
+**Pruebas.** `npm run probar:entrenamientos --prefix backend` corre **33 comprobaciones** contra la
+base: guardar y volver a leer, destildar, la validación de lo que manda la pantalla, el ejercicio
+inventado que no entra, los textos largos que se recortan, lo que ve administración y que cada alumno
+vea solo lo suyo. Deja la base como estaba. Para la demostración,
+`npm run seed:entrenamientos --prefix backend` carga tres semanas de entrenamientos de ejemplo
+(reversible con `-- --borrar --aplicar`).
+
+**Estado.** Integrada y publicada el **10/12/2026**. En el tablero figura **En revisión** y no
+Finalizado, porque faltan dos puntos de la definición de terminado del equipo: que la pruebe el otro
+integrante y que quede actualizado el documento de diseño de interfaces.
+
 ---
 
 ## 15. Pruebas realizadas
@@ -1302,6 +1424,45 @@ se probó).
 > puede automatizar. El camino de los datos (dibujar el QR → leerlo → registrar la asistencia) sí
 > quedó probado entero.
 
+### Propuesta de rutinas con IA (HU 22, 10/12/2026)
+
+**41 comprobaciones** con `npm run probar:ia --prefix backend`, todas en verde. El script levanta un
+proveedor falso en `localhost`, así que **no necesita clave ni internet** y puede provocar los errores
+que con el servicio real no se pueden provocar a voluntad.
+
+| Qué se probó | Resultado |
+|---|---|
+| Una propuesta bien formada | ✅ vuelve completa, con sus días y ejercicios |
+| Una propuesta descuidada (series como texto, de más) | ✅ `acomodarPropuesta()` la normaliza y recorta |
+| Una propuesta incompleta | ✅ 502 y no se muestra nada a medias |
+| Clave rechazada, límite diario, modelo inexistente, demora de más de 25 s, respuesta que no es JSON | ✅ cada una con su mensaje en castellano |
+| Nombre de rutina repetido | ✅ se le agrega un número antes de ofrecerla |
+| `POST /api/rutinas/sugerir` sin sesión y con sesión de recepción | ✅ 401 y 403 |
+| Sin `IA_API_KEY` | ✅ `{ activa: false }` y el panel no se dibuja |
+| Después de pedir una propuesta | ✅ **no queda nada guardado en la base** |
+
+### Registro del entrenamiento (HU 23, 10/12/2026)
+
+**33 comprobaciones** con `npm run probar:entrenamientos --prefix backend`, todas en verde. Corre
+contra la base y la deja como estaba.
+
+| Qué se probó | Resultado |
+|---|---|
+| `PUT /api/mi/entrenamientos` y volver a leer con `GET` | ✅ vuelve lo mismo que se guardó |
+| Guardar dos veces el mismo día | ✅ una sola sesión, actualizada (no se duplica) |
+| Destildar un ejercicio | ✅ también se guarda |
+| `diaIndice` que no es de su rutina | ✅ 400 |
+| Alumno sin rutina asignada | ✅ 409 con el mensaje de su situación |
+| Mandar más o menos ejercicios que los del día | ✅ 409 "Tu rutina cambió" |
+| Mandar un ejercicio inventado | ✅ no entra: el nombre lo pone el servidor desde la rutina |
+| Peso, repeticiones y nota muy largos | ✅ se recortan a 20, 40 y 200, sin romper nada |
+| `GET /api/alumnos/:id/entrenamientos` con sesión del personal | ✅ ve las anotaciones del alumno |
+| Un alumno pidiendo lo de otro | ✅ cada uno ve lo suyo y nada más |
+
+> Lo que falta de la HU 23 **no es una prueba automatizada**: es que la pruebe en pantalla el otro
+> integrante del equipo, que es uno de los cinco puntos de la definición de terminado. Por eso la
+> tarjeta sigue En revisión.
+
 ## 16. Evolución del proyecto y problemas resueltos
 
 ### Versión inicial (repositorio aparte `backend1-gim` en GitHub)
@@ -1356,6 +1517,14 @@ Problemas encontrados (o riesgos previstos) durante el desarrollo y cómo se res
   app está publicada con HTTPS, pero la primera vez hay que aceptar el permiso en esa computadora.
 - **No queda registrado si una asistencia se marcó por QR, por DNI o desde la lista de la clase.**
   Sería un campo más en `ingresos` y permitiría medir cuánto se usa el QR.
+- **La propuesta con IA no aprende del gimnasio** (HU 22): no mira el historial de rutinas que ya
+  funcionaron ni lo que el alumno viene levantando. Propone a partir de los tres datos del formulario
+  y nada más.
+- **El alumno no puede editar un entrenamiento de un día anterior** (HU 23): lo del día queda cerrado
+  cuando cambia el día del almanaque. Si anotó mal el peso, no hay forma de corregirlo.
+- **No hay gráfico de progreso** con lo que el alumno anota. Los datos ya están guardados ejercicio por
+  ejercicio y con fecha, así que es lo siguiente natural: ver cómo evolucionó el peso de un ejercicio
+  en el tiempo, del lado del alumno y del profesor.
 
 ## 18. Conclusiones
 
