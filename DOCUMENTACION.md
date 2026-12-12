@@ -957,6 +957,36 @@ pantalla dice "opción 1 de 2" y el valor viaja en el formulario, sin escribir n
 - Las dos librerías del QR (`qrcode` para dibujarlo y `jsqr` para leerlo) se cargan con `React.lazy`,
   o sea **solo cuando hacen falta**: pesan 24 KB y 133 KB, y quien entra a ver su rutina no las baja.
 
+### Accesibilidad
+
+No es una sección que se agregó al final: está repartida por toda la interfaz desde el principio.
+Lo que hay hoy, contado sobre el código del frontend:
+
+| Qué | Cuántos | Para qué |
+|---|---|---|
+| `aria-label` | 25 | Botones que de otro modo el lector de pantalla anunciaría solo como "botón". |
+| `aria-hidden` | 86 | Los íconos decorativos no se leen dos veces. |
+| Textos solo para lectores (`sr-only`) | 13 | Encabezados y leyendas que la vista no necesita pero el oído sí. |
+| Regiones que se anuncian solas (`aria-live`, `role="alert"`/`status`) | 7 | Un pago registrado o un error se escuchan sin tener que buscarlos. |
+| `aria-invalid` | 4 | El campo con error se anuncia como inválido, no solo se pinta de rojo. |
+| Estilos de foco visible (`focus-visible`) | 22 | Se puede recorrer la aplicación con el teclado y ver siempre dónde se está parado. |
+
+Tres decisiones que vale la pena nombrar:
+
+- **Ningún control va solo con ícono**, tampoco en el celular. Salió de la prueba de uso: el único
+  botón que era solo un ícono ("Historial") fue el único que una persona no pudo encontrar.
+- **El estado no se indica solo con color.** El selector "Trabajo acá / Soy alumno" cambia además el
+  fondo y el grosor de la letra, y son dos `radio` nativos, así que el teclado y el lector de pantalla
+  los entienden sin ayuda.
+- **Se respeta el ajuste de "menos movimiento" del sistema operativo** (`prefers-reduced-motion`, en
+  `index.css`): quien lo tiene activado no ve animaciones ni transiciones. Es el criterio 2.3.3 de las
+  pautas, y no obliga a configurar nada adentro de la aplicación.
+
+Lo que falta, anotado con honestidad: el aviso de entrada del alumno lleva al alumno a su rutina a
+los 4 segundos. Ese límite de tiempo es cómodo para casi todo el mundo, pero las pautas piden poder
+desactivarlo (criterio 2.2.1); hoy se puede frenar tocando "Quedarme acá", y la opción de apagarlo
+del todo queda anotada para la versión siguiente.
+
 ## 12. Seguridad
 
 - La URI de MongoDB (con usuario y contraseña) se guarda en la variable de entorno `MONGO_URI`, en el
