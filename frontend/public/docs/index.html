@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GimnasioApp — Documentación del proyecto</title>
+<meta name="description" content="Documentación del proyecto GimnasioApp: documento del proyecto, diseño de interfaces, diagramas, prueba de uso y diapositivas de la defensa.">
+<link rel="icon" href="/favicon.svg">
+<meta name="theme-color" content="#0f172a">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  :root {
+    --tinta: #0f172a;
+    --verde: #34d399;
+    --verde-hondo: #0f766e;
+    --gris: #475569;
+    --gris-claro: #64748b;
+    --linea: #e2e8f0;
+    --fondo: #f8fafc;
+    --papel: #ffffff;
+  }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--fondo);
+    color: var(--tinta);
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  .envoltorio { max-width: 46rem; margin: 0 auto; padding: 0 1.25rem 4rem; }
+
+  header.tapa {
+    background: #0f172a;
+    color: #fff;
+    padding: 2.5rem 0 2.25rem;
+    margin-bottom: 2rem;
+  }
+  header.tapa .envoltorio { padding-bottom: 0; }
+  .marca { display: flex; align-items: center; gap: .7rem; margin-bottom: 1.4rem; }
+  .marca svg { width: 2.25rem; height: 2.25rem; flex: none; }
+  .marca span { font-weight: 700; letter-spacing: -.01em; font-size: 1.05rem; }
+  header.tapa h1 {
+    margin: 0 0 .6rem;
+    font-size: clamp(1.6rem, 6vw, 2.25rem);
+    line-height: 1.15;
+    letter-spacing: -.02em;
+  }
+  header.tapa p { margin: 0; color: #cbd5e1; font-size: 1rem; max-width: 34rem; }
+  .firma { margin-top: 1.4rem; font-size: .9rem; color: #94a3b8; }
+  .firma strong { color: #e2e8f0; font-weight: 600; }
+
+  h2 {
+    font-size: .8rem;
+    text-transform: uppercase;
+    letter-spacing: .09em;
+    color: var(--gris-claro);
+    margin: 2.5rem 0 .9rem;
+    font-weight: 700;
+  }
+  h2:first-of-type { margin-top: 0; }
+
+  ul.lista { list-style: none; margin: 0; padding: 0; display: grid; gap: .75rem; }
+  a.ficha {
+    display: block;
+    background: var(--papel);
+    border: 1px solid var(--linea);
+    border-radius: .85rem;
+    padding: 1rem 1.1rem;
+    text-decoration: none;
+    color: inherit;
+    transition: border-color .15s, box-shadow .15s, transform .15s;
+  }
+  a.ficha:hover, a.ficha:focus-visible {
+    border-color: var(--verde-hondo);
+    box-shadow: 0 1px 2px rgba(15,23,42,.06), 0 8px 24px -12px rgba(15,23,42,.35);
+  }
+  a.ficha:focus-visible { outline: 3px solid var(--verde-hondo); outline-offset: 2px; }
+  a.ficha:active { transform: translateY(1px); }
+  .titulo-ficha {
+    display: flex; align-items: baseline; justify-content: space-between;
+    gap: .75rem; margin-bottom: .2rem;
+  }
+  .titulo-ficha strong { font-size: 1.05rem; letter-spacing: -.01em; }
+  .peso { font-size: .78rem; color: var(--gris-claro); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .ficha p { margin: 0; color: var(--gris); font-size: .92rem; }
+
+  a.ficha.destacada { background: #ecfdf5; border-color: #a7f3d0; }
+  a.ficha.destacada .ficha-etiqueta {
+    display: inline-block; margin-bottom: .35rem;
+    font-size: .72rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase;
+    color: var(--verde-hondo);
+  }
+
+  .aviso {
+    margin-top: 2.5rem; padding: 1rem 1.1rem;
+    background: var(--papel); border: 1px dashed var(--linea); border-radius: .85rem;
+    font-size: .9rem; color: var(--gris);
+  }
+  .aviso strong { color: var(--tinta); }
+
+  footer { margin-top: 2.5rem; font-size: .82rem; color: var(--gris-claro); }
+
+  @media (prefers-color-scheme: dark) {
+    :root { --fondo: #0b1220; --papel: #111c2f; --linea: #24354f; --tinta: #e2e8f0; --gris: #94a3b8; --gris-claro: #7c8da6; --verde-hondo: #34d399; }
+    body { color: var(--tinta); }
+    a.ficha.destacada { background: #0d2a24; border-color: #15503f; }
+    .aviso strong { color: #e2e8f0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<header class="tapa">
+  <div class="envoltorio">
+    <div class="marca">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#1e293b"/><path d="M8 12v8M11 10v12M21 10v12M24 12v8M11 16h10" stroke="#34d399" stroke-width="2.5" stroke-linecap="round"/></svg>
+      <span>GimnasioApp</span>
+    </div>
+    <h1>Documentación del proyecto</h1>
+    <p>Todo el material de la defensa, en un solo lugar. Se puede leer en el celular o descargar.</p>
+    <p class="firma"><strong>Brian Cebrero</strong> y <strong>Alejo Cebrero</strong> · Gestión de Proyectos y Práctica Profesionalizante III · diciembre de 2026</p>
+  </div>
+</header>
+
+<main class="envoltorio">
+
+  <h2>La aplicación</h2>
+  <ul class="lista">
+    <li>
+      <a class="ficha destacada" href="/">
+        <span class="ficha-etiqueta">Entrar</span>
+        <div class="titulo-ficha"><strong>Abrir GimnasioApp</strong></div>
+        <p>La aplicación publicada y en uso. Si tarda un momento en abrir, es el servidor gratuito despertándose.</p>
+      </a>
+    </li>
+  </ul>
+
+  <h2>El tutorial</h2>
+  <ul class="lista">
+    <li>
+      <a class="ficha" href="tutorial/">
+        <div class="titulo-ficha"><strong>Cómo se registra la asistencia con QR</strong><span class="peso">Página · 6 pasos</span></div>
+        <p>Los seis pasos con la aplicación real funcionando: el carnet en el celular, el escaneo en el mostrador y el aviso que le llega al alumno.</p>
+      </a>
+    </li>
+    <li>
+      <a class="ficha" href="video-tutorial.mp4">
+        <div class="titulo-ficha"><strong>El mismo tutorial en video</strong><span class="peso">Video · 35 s</span></div>
+        <p>Lo mismo contado en medio minuto, para ver de corrido.</p>
+      </a>
+    </li>
+  </ul>
+
+  <h2>Documentos</h2>
+  <ul class="lista">
+    <li>
+      <a class="ficha" href="proyecto.pdf">
+        <div class="titulo-ficha"><strong>Documento del proyecto</strong><span class="peso">PDF · 55 págs.</span></div>
+        <p>El trabajo completo: el problema, la solución, las historias de usuario, los diagramas, el tablero de trabajo y cómo se organizó el equipo.</p>
+      </a>
+    </li>
+    <li>
+      <a class="ficha" href="interfaces.pdf">
+        <div class="titulo-ficha"><strong>Diseño de interfaces</strong><span class="peso">PDF</span></div>
+        <p>Cómo se pensaron las pantallas: los bocetos, las decisiones de diseño y la prueba con una usuaria real.</p>
+      </a>
+    </li>
+    <li>
+      <a class="ficha" href="uml.pdf">
+        <div class="titulo-ficha"><strong>Diagramas</strong><span class="peso">PDF</span></div>
+        <p>Los diagramas del sistema: quiénes lo usan, qué puede hacer cada uno y cómo se relacionan las cosas que guarda.</p>
+      </a>
+    </li>
+    <li>
+      <a class="ficha" href="prueba-de-uso.pdf">
+        <div class="titulo-ficha"><strong>Prueba de uso</strong><span class="peso">PDF</span></div>
+        <p>La sesión con una persona del gimnasio usando la aplicación: las tareas, los tiempos y los cambios que salieron de ahí.</p>
+      </a>
+    </li>
+  </ul>
+
+  <h2>La defensa</h2>
+  <ul class="lista">
+    <li>
+      <a class="ficha" href="diapositivas.pdf">
+        <div class="titulo-ficha"><strong>Diapositivas</strong><span class="peso">PDF · 9</span></div>
+        <p>Las que se exponen hoy: la idea contada a partir de tres historias de usuario.</p>
+      </a>
+    </li>
+    <li>
+      <a class="ficha" href="diapositivas-completas.pdf">
+        <div class="titulo-ficha"><strong>Diapositivas — versión completa</strong><span class="peso">PDF · 15</span></div>
+        <p>La misma presentación con todo el detalle de la gestión: los tres sprints, las métricas y los impedimentos.</p>
+      </a>
+    </li>
+  </ul>
+
+  <div class="aviso">
+    <strong>Sobre esta página.</strong> Es parte de la misma aplicación que se presenta: se llega a ella
+    acercando el celular a la tarjeta, o escribiendo la dirección en el navegador. Los documentos están
+    en PDF para poder guardarlos o imprimirlos.
+  </div>
+
+  <footer>
+    GimnasioApp · trabajo final · actualizado el 14 de diciembre de 2026
+  </footer>
+</main>
+
+</body>
+</html>

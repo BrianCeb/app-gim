@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Registrar la asistencia con QR</title>
+<meta name="claude:search" content="Tutorial de GimnasioApp en seis pasos numerados, cada uno con un GIF grabado en la app real, que muestra cómo se registra la asistencia de un alumno escaneando el QR de su carnet. Cubre el carnet en el celular, el botón Escanear QR del mostrador, el lector, la asistencia registrada con hora y estado de cuota, y el aviso que le llega al alumno. Fondo oscuro con acento verde, una columna de tarjetas numeradas. También se lo puede llamar guía o instructivo de asistencia por QR.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Una columna de pasos numerados sobre el azul oscuro de la app, con el verde solo en los números y los acentos. */
+:root {
+    color-scheme: dark;
+    --fondo: #0f172a;
+    --carta: #16213a;
+    --borde: #27364f;
+    --texto: #e9eff8;
+    --suave: #93a3bb;
+    --acento: #34d399;
+    --display: "Archivo", "Segoe UI", system-ui, sans-serif;
+    --cuerpo: "Figtree", "Segoe UI", system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    background: var(--fondo);
+    color: var(--texto);
+    font-family: var(--cuerpo);
+    font-size: 17px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+}
+
+.envoltorio {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 56px 20px 88px;
+}
+
+header { margin-bottom: 48px; }
+
+.marca {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 0.82rem;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--acento);
+    margin-bottom: 18px;
+}
+
+.marca span[aria-hidden] {
+    width: 9px;
+    height: 9px;
+    border-radius: 2px;
+    background: var(--acento);
+}
+
+h1 {
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: clamp(2rem, 5.4vw, 2.9rem);
+    line-height: 1.12;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+    margin: 0 0 14px;
+}
+
+.bajada {
+    margin: 0;
+    max-width: 62ch;
+    color: var(--suave);
+    font-size: 1.07rem;
+}
+
+.pasos {
+    display: flex;
+    flex-direction: column;
+    gap: 34px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: paso;
+}
+
+.paso {
+    counter-increment: paso;
+    background: var(--carta);
+    border: 1px solid var(--borde);
+    border-radius: 16px;
+    padding: 26px 26px 22px;
+}
+
+.encabezado {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    margin-bottom: 18px;
+}
+
+.numero {
+    flex: 0 0 auto;
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    background: rgba(52, 211, 153, 0.13);
+    border: 1px solid rgba(52, 211, 153, 0.34);
+    color: var(--acento);
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: 1.12rem;
+    font-variant-numeric: tabular-nums;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.numero::before { content: counter(paso); }
+
+.textos { min-width: 0; }
+
+.textos h2 {
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 1.28rem;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+    margin: 4px 0 6px;
+}
+
+.textos p {
+    margin: 0;
+    max-width: 60ch;
+    color: var(--suave);
+}
+
+.donde {
+    display: inline-block;
+    margin-top: 11px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--borde);
+    background: rgba(255, 255, 255, 0.035);
+    color: var(--suave);
+    font-size: 0.76rem;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+figure {
+    margin: 0;
+    border-radius: 11px;
+    overflow: hidden;
+    border: 1px solid var(--borde);
+    background: #0b1222;
+}
+
+figure img {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+}
+
+.nota {
+    margin-top: 18px;
+    padding: 13px 16px;
+    border-left: 3px solid var(--acento);
+    border-radius: 0 9px 9px 0;
+    background: rgba(52, 211, 153, 0.075);
+    color: var(--texto);
+    font-size: 0.95rem;
+}
+
+footer {
+    margin-top: 44px;
+    padding-top: 22px;
+    border-top: 1px solid var(--borde);
+    color: var(--suave);
+    font-size: 0.9rem;
+}
+
+@media (max-width: 460px) {
+    .envoltorio { padding: 40px 16px 64px; }
+    .paso { padding: 20px 17px 18px; }
+    .encabezado { gap: 13px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+</style>
+</head>
+<body>
+<div class="envoltorio">
+
+<header>
+    <p class="marca"><span aria-hidden="true"></span>GimnasioApp</p>
+    <h1>Registrar la asistencia con QR</h1>
+    <p class="bajada">El alumno muestra el QR de su carnet, el mostrador lo escanea y la entrada queda registrada en el momento. Las seis pantallas están grabadas en la app, con un alumno de prueba.</p>
+</header>
+
+<ol class="pasos">
+
+    <li class="paso">
+        <div class="encabezado">
+            <div class="numero" aria-hidden="true"></div>
+            <div class="textos">
+                <h2>El alumno abre su carnet</h2>
+                <p>En Mi carnet aparece su QR, con el nombre y el DNI debajo.</p>
+                <p class="donde">Celular del alumno</p>
+            </div>
+        </div>
+        <figure>
+            <img src="01-carnet.gif" alt="La pantalla del alumno pasa de Mi rutina a Mi carnet y aparece el código QR de Milagros Acosta.">
+        </figure>
+    </li>
+
+    <li class="paso">
+        <div class="encabezado">
+            <div class="numero" aria-hidden="true"></div>
+            <div class="textos">
+                <h2>El botón Escanear QR</h2>
+                <p>En Asistencia, justo debajo del buscador por DNI o nombre.</p>
+                <p class="donde">Mostrador</p>
+            </div>
+        </div>
+        <figure>
+            <img src="02-boton-escanear.gif" alt="La pantalla Asistencia del mostrador, con el buscador por DNI o nombre y el botón Escanear QR debajo.">
+        </figure>
+    </li>
+
+    <li class="paso">
+        <div class="encabezado">
+            <div class="numero" aria-hidden="true"></div>
+            <div class="textos">
+                <h2>Se abre el lector</h2>
+                <p>Se apunta al celular del alumno y el lector reconoce el código solo.</p>
+                <p class="donde">Mostrador</p>
+            </div>
+        </div>
+        <figure>
+            <img src="03-escaner.gif" alt="Al tocar Escanear QR se abre la ventana Escanear el QR del alumno y el lector enciende la cámara.">
+        </figure>
+        <p class="nota">En el mostrador se escanea el QR; acá se muestra el respaldo por DNI.</p>
+    </li>
+
+    <li class="paso">
+        <div class="encabezado">
+            <div class="numero" aria-hidden="true"></div>
+            <div class="textos">
+                <h2>Asistencia registrada</h2>
+                <p>Aparece quién entró, a qué hora y si la cuota está al día.</p>
+                <p class="donde">Mostrador</p>
+            </div>
+        </div>
+        <figure>
+            <img src="04-asistencia-registrada.gif" alt="Se escribe el DNI en el buscador y queda registrada la entrada de Milagros Acosta, con la hora y la cuota por vencer.">
+        </figure>
+    </li>
+
+    <li class="paso">
+        <div class="encabezado">
+            <div class="numero" aria-hidden="true"></div>
+            <div class="textos">
+                <h2>El aviso le llega al alumno</h2>
+                <p>Sin que toque nada, su celular le confirma la entrada con la hora.</p>
+                <p class="donde">Celular del alumno</p>
+            </div>
+        </div>
+        <figure>
+            <img src="05-aviso-en-el-celular.gif" alt="Sobre el carnet aparece el aviso Entraste al gimnasio, con el mensaje de entrada registrada y la hora.">
+        </figure>
+    </li>
+
+    <li class="paso">
+        <div class="encabezado">
+            <div class="numero" aria-hidden="true"></div>
+            <div class="textos">
+                <h2>La app lo lleva a Mi rutina</h2>
+                <p>A los 4 segundos el aviso se cierra solo y abre la rutina del día.</p>
+                <p class="donde">Celular del alumno</p>
+            </div>
+        </div>
+        <figure>
+            <img src="06-mi-rutina.gif" alt="El aviso cuenta los segundos, carga la rutina y queda abierta la rutina Fuerza 3 días.">
+        </figure>
+    </li>
+
+</ol>
+
+<footer>
+    <p>Grabado en la app, con Milagros Acosta, un alumno de prueba.</p>
+</footer>
+
+</div>
+</body>
+</html>
