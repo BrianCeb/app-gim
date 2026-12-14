@@ -7,6 +7,17 @@ import { Boton, Campo, Cargando, claseInput } from '../components/ui';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+// 🎓 Accesos rápidos de la demostración de la mesa final (14/12/2026).
+// Son dos cuentas de invitadas (ver backend/scripts/seedProfesoras.js) para que las profesoras
+// prueben la app sin escribir nada. Poner esto en false y volver a publicar las esconde:
+// conviene hacerlo apenas termina la defensa, porque cualquiera que abra la página las ve.
+const ACCESOS_DEMO = true;
+
+const INVITADAS = [
+    { clave: 'andrea', etiqueta: 'Andrea', detalle: 'recepción', icono: Dumbbell, usuario: 'andrea@recepcion.com', password: 'probando1234' },
+    { clave: 'romina', etiqueta: 'Romina', detalle: 'alumna', icono: IdCard, usuario: '99000022', password: 'probando1234' }
+];
+
 const BENEFICIOS = [
     { icono: IdCard, texto: 'Registrá la asistencia por DNI o por nombre, en segundos.' },
     { icono: CircleCheck, texto: 'Sabé al instante quién está al día y quién debe la cuota.' },
@@ -119,6 +130,51 @@ function CampoPassword({ valor, onCambio, error }) {
                 </button>
             </div>
         </Campo>
+    );
+}
+
+// Botones de un toque para la demostración: entran con las cuentas de las invitadas
+function AccesosRapidos({ alEntrarPersonal, alEntrarAlumno }) {
+    const [entrando, setEntrando] = useState('');
+    const [error, setError] = useState('');
+
+    const entrar = async (invitada) => {
+        setError('');
+        setEntrando(invitada.clave);
+        try {
+            if (invitada.clave === 'romina') await alEntrarAlumno(invitada.usuario, invitada.password);
+            else await alEntrarPersonal(invitada.usuario, invitada.password);
+        } catch (err) {
+            setError(err.message);
+            setEntrando('');
+        }
+    };
+
+    return (
+        <div className="mt-8 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4">
+            <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">Acceso rápido para probar</p>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+                {INVITADAS.map((invitada) => {
+                    const Icono = invitada.icono;
+                    return (
+                        <button
+                            key={invitada.clave}
+                            type="button"
+                            onClick={() => entrar(invitada)}
+                            disabled={!!entrando}
+                            className="flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-left text-sm font-semibold text-slate-800 transition hover:border-slate-900 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+                        >
+                            <Icono className="size-4 shrink-0 text-emerald-600" aria-hidden />
+                            <span className="min-w-0">
+                                {entrando === invitada.clave ? 'Entrando…' : invitada.etiqueta}
+                                <span className="block text-xs font-normal text-slate-500">{invitada.detalle}</span>
+                            </span>
+                        </button>
+                    );
+                })}
+            </div>
+            {error && <p role="alert" className="mt-3 text-sm text-rose-700">{error}</p>}
+        </div>
     );
 }
 
@@ -338,6 +394,10 @@ export default function InicioPage() {
                         <FormularioPersonal alIngresar={ingresarPersonal} />
                     ) : (
                         <FormularioAlumno alIngresar={ingresarComoAlumno} />
+                    )}
+
+                    {ACCESOS_DEMO && (
+                        <AccesosRapidos alEntrarPersonal={ingresarPersonal} alEntrarAlumno={ingresarComoAlumno} />
                     )}
                 </div>
             </section>
