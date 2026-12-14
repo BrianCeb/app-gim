@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tutorial en video — Registrar la asistencia con QR</title>
+<meta name="description" content="Video de medio minuto que muestra cómo se registra la asistencia de un alumno de GimnasioApp escaneando el QR de su carnet.">
+<link rel="icon" href="/favicon.svg">
+<meta name="theme-color" content="#0f172a">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  :root {
+    --fondo: #0f172a;
+    --carta: #16213a;
+    --borde: #27364f;
+    --texto: #e9eff8;
+    --suave: #93a3bb;
+    --acento: #34d399;
+  }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--fondo);
+    color: var(--texto);
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  .envoltorio { max-width: 60rem; margin: 0 auto; padding: 2rem 1.25rem 3.5rem; }
+
+  .marca { display: flex; align-items: center; gap: .7rem; margin-bottom: 1.6rem; }
+  .marca svg { width: 2rem; height: 2rem; flex: none; }
+  .marca span { font-weight: 700; font-size: 1rem; }
+
+  h1 { margin: 0 0 .5rem; font-size: clamp(1.45rem, 5.2vw, 2.1rem); line-height: 1.15; letter-spacing: -.02em; }
+  .bajada { margin: 0 0 1.6rem; color: var(--suave); font-size: 1rem; max-width: 38rem; }
+
+  .marco {
+    background: #000;
+    border: 1px solid var(--borde);
+    border-radius: .9rem;
+    overflow: hidden;
+    line-height: 0;
+  }
+  video { width: 100%; height: auto; display: block; background: #000; }
+
+  .barra {
+    display: flex; flex-wrap: wrap; align-items: center; gap: .6rem;
+    margin-top: 1rem;
+  }
+  button.sonido, a.boton {
+    font: inherit; font-size: .92rem; font-weight: 600;
+    border-radius: .6rem; padding: .6rem 1rem;
+    border: 1px solid var(--borde); background: var(--carta); color: var(--texto);
+    text-decoration: none; cursor: pointer;
+    display: inline-flex; align-items: center; gap: .45rem;
+  }
+  button.sonido { border-color: #15503f; background: #0d2a24; color: var(--acento); }
+  button.sonido[hidden] { display: none; }
+  button.sonido:hover, a.boton:hover { border-color: var(--acento); }
+  button.sonido:focus-visible, a.boton:focus-visible { outline: 3px solid var(--acento); outline-offset: 2px; }
+
+  .nota { margin: 1.6rem 0 0; color: var(--suave); font-size: .9rem; max-width: 40rem; }
+  .nota a { color: var(--acento); }
+
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<main class="envoltorio">
+
+  <div class="marca">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#16213a"/><path d="M8 12v8M11 10v12M21 10v12M24 12v8M11 16h10" stroke="#34d399" stroke-width="2.5" stroke-linecap="round" fill="none"/></svg>
+    <span>GimnasioApp</span>
+  </div>
+
+  <h1>Registrar la asistencia con QR</h1>
+  <p class="bajada">La aplicación grabada funcionando: el alumno muestra el código de su carnet, el mostrador lo escanea y al alumno le llega el aviso con su rutina del día.</p>
+
+  <div class="marco">
+    <video id="video" controls autoplay muted playsinline preload="metadata" poster="poster.jpg">
+      <source src="../video-tutorial.mp4" type="video/mp4">
+      Tu navegador no puede reproducir el video.
+      <a href="../video-tutorial.mp4">Descargarlo</a>.
+    </video>
+  </div>
+
+  <div class="barra">
+    <button class="sonido" id="sonido" type="button">Activar el sonido</button>
+    <a class="boton" href="../tutorial/">Verlo paso a paso</a>
+    <a class="boton" href="../">Toda la documentación</a>
+  </div>
+
+  <p class="nota">Dura 37 segundos. Empieza en silencio porque el navegador no deja que arranque solo con sonido: se activa con el botón o desde los controles del video.</p>
+
+</main>
+
+<script>
+  (function () {
+    var video = document.getElementById('video');
+    var boton = document.getElementById('sonido');
+    if (!video || !boton) return;
+
+    if (!video.muted) boton.hidden = true;
+
+    boton.addEventListener('click', function () {
+      video.muted = false;
+      video.volume = 1;
+      var intento = video.play();
+      if (intento && intento.catch) intento.catch(function () {});
+      boton.hidden = true;
+    });
+
+    video.addEventListener('volumechange', function () {
+      boton.hidden = !video.muted;
+    });
+  })();
+</script>
+</body>
+</html>
