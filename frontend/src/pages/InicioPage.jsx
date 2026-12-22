@@ -1,19 +1,21 @@
 import { useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { CircleAlert, CircleCheck, Dumbbell, Eye, EyeOff, IdCard, Smartphone } from 'lucide-react';
+import { CircleAlert, CircleCheck, Dumbbell, Eye, EyeOff, IdCard, ShieldCheck, Smartphone } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { normalizarDni } from '../lib/alumnos';
 import { Boton, Campo, Cargando, claseInput } from '../components/ui';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-// 🎓 Accesos rápidos de la demostración de la mesa final (14/12/2026).
-// Son dos cuentas de invitadas (ver backend/scripts/seedProfesoras.js) para que las profesoras
-// prueben la app sin escribir nada. Poner esto en false y volver a publicar las esconde:
-// conviene hacerlo apenas termina la defensa, porque cualquiera que abra la página las ve.
+// 🎓 Accesos rápidos para mostrar la app sin escribir nada: una cuenta de administración
+// (ver backend/scripts/seedAdminPrueba.js) y las dos invitadas de la mesa final
+// (ver backend/scripts/seedProfesoras.js). Poner esto en false y volver a publicar los esconde.
+// Importante: mientras esté en true, cualquiera que abra la dirección entra como administración
+// y puede ver y borrar los datos reales. Apagarlo apenas termina la demostración.
 const ACCESOS_DEMO = true;
 
 const INVITADAS = [
+    { clave: 'admin', etiqueta: 'Administración', detalle: 've y gestiona todo', icono: ShieldCheck, usuario: 'admin@gimnasio.com', password: 'probando1234' },
     { clave: 'andrea', etiqueta: 'Andrea', detalle: 'recepción', icono: Dumbbell, usuario: 'andrea@recepcion.com', password: 'probando1234' },
     { clave: 'romina', etiqueta: 'Romina', detalle: 'alumna', icono: IdCard, usuario: '99000022', password: 'probando1234' }
 ];
