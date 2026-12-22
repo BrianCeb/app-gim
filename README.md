@@ -156,3 +156,29 @@ Los errores siempre vuelven como JSON: `{ "error": "mensaje para mostrar" }`.
 ### Publicar una actualización
 
 Hacé commit y `git push` a la rama principal: Render vuelve a compilar y publica solo. Si algo falla, el deploy anterior sigue funcionando.
+
+## Copias de seguridad
+
+El plan gratuito de Atlas no hace copias, así que las hace el repositorio:
+
+- **Todos los días a las 6 de la mañana** (hora de Argentina) corre el flujo `Copia de seguridad diaria` de GitHub Actions. Guarda la base entera en un archivo comprimido y lo deja adjunto a la ejecución, en la pestaña **Actions**, durante 90 días. También se puede lanzar a mano con *Run workflow*.
+- Necesita el secreto **`MONGO_URI`** del repositorio (*Settings → Secrets and variables → Actions*), con la misma dirección de conexión que usa Render. Sin eso, el flujo falla avisando qué falta.
+
+A mano, desde `backend/`:
+
+```bash
+npm run respaldo                                  # copia la base de MONGO_URI en backend/respaldos/
+npm run respaldo -- --base gimnasio_demo          # copia otra base del mismo servidor
+npm run restaurar -- --archivo respaldos/<archivo>.json.gz --base gimnasio_prueba   # prueba en seco
+npm run restaurar -- --archivo respaldos/<archivo>.json.gz --base gimnasio_prueba --aplicar
+```
+
+La copia es un `.json.gz` en formato EJSON: conserva fechas, `_id` y los archivos binarios (fotos y fichas de salud). `restaurarRespaldo.js` **se niega a escribir sobre una base que ya tiene datos** salvo que se agregue `--reemplazar`. Conviene restaurar siempre primero en una base de prueba y recién después, si hace falta, sobre la real.
+
+`backend/respaldos/` está fuera del control de versiones: las copias tienen datos personales de los alumnos y no deben subirse al repositorio.
+
+## Base de demostración
+
+Para mostrar el sistema sin exponer los datos reales, `npm run preparar:demo -- --aplicar` arma una base aparte (`gimnasio_demo` por defecto) con planes, clases, cuentas de prueba, 20 alumnos ficticios con pagos, asistencias y fichas, y tres rutinas. La base real no se toca: el script se niega si el nombre coincide con el de producción. Se borra con `-- --borrar --aplicar`.
+
+Para que la aplicación publicada use esa base, se cambia el nombre de la base al final de `MONGO_URI` en Render y se vuelve a dejar el original al terminar.

@@ -23,6 +23,7 @@ import Plan from '../src/dao/models/Plan.js';
 import Clase from '../src/dao/models/Clase.js';
 import Alumno from '../src/dao/models/Alumno.js';
 import Usuario from '../src/dao/models/Usuario.js';
+import { direccionDeBase } from './direccionBase.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.join(__dirname, '../.env'), quiet: true });
@@ -49,23 +50,6 @@ const CLASES = [
 
 const ADMIN = { nombre: 'Demo Administración', email: 'admin@gimnasio.com', rol: 'administracion' };
 const PASSWORD = 'probando1234';
-
-// Cambia el nombre de la base al final de la dirección de conexión, sin tocar nada más.
-// Devuelve también los dos nombres, para poder avisar y para no pisar la base real.
-function direccionDemo(uri, nombreDemo) {
-    const partes = /^(mongodb(?:\+srv)?:\/\/[^/]+)\/([^?]*)(\?.*)?$/.exec(uri ?? '');
-    if (!partes) {
-        throw new Error('No se pudo leer MONGO_URI, o no termina con el nombre de una base. Revisá el .env.');
-    }
-    const [, servidor, nombreReal, parametros = ''] = partes;
-    if (!nombreReal) {
-        throw new Error('MONGO_URI no indica ninguna base de datos, así que no se puede saber cuál es la real.');
-    }
-    if (nombreReal === nombreDemo) {
-        throw new Error(`La base de demostración no puede llamarse igual que la real ("${nombreReal}"). Elegí otro nombre con --base.`);
-    }
-    return { uri: `${servidor}/${nombreDemo}${parametros}`, nombreReal, nombreDemo };
-}
 
 // Corre otro script de esta carpeta apuntando a la base de demostración
 function correrSeed(archivo, argumentos) {
@@ -137,16 +121,16 @@ async function borrarBase() {
 }
 
 async function main() {
-    const demo = direccionDemo(process.env.MONGO_URI, NOMBRE_DEMO);
+    const demo = direccionDeBase(process.env.MONGO_URI, NOMBRE_DEMO, { distintaDeLaReal: true });
 
     console.log(`Base real (no se toca): "${demo.nombreReal}"`);
-    console.log(`Base de demostración:   "${demo.nombreDemo}"`);
+    console.log(`Base de demostración:   "${demo.nombreNuevo}"`);
 
     if (!APLICAR) {
         console.log('\n🔎 Prueba en seco (no se guarda nada). Agregá --aplicar para que se haga de verdad.');
         console.log(BORRAR
-            ? `Borraría entera la base "${demo.nombreDemo}".`
-            : `Cargaría en "${demo.nombreDemo}": ${PLANES.length} planes, ${CLASES.length} clases, las tres cuentas de prueba, 20 alumnos ficticios con pagos, asistencias y fichas, y tres rutinas.`);
+            ? `Borraría entera la base "${demo.nombreNuevo}".`
+            : `Cargaría en "${demo.nombreNuevo}": ${PLANES.length} planes, ${CLASES.length} clases, las tres cuentas de prueba, 20 alumnos ficticios con pagos, asistencias y fichas, y tres rutinas.`);
         return;
     }
 
@@ -167,7 +151,7 @@ async function main() {
     await repartirClases();
 
     console.log('\n🏁 Base de demostración lista.');
-    console.log(`   En Render, cambiá el final de MONGO_URI: la base "${demo.nombreReal}" por "${demo.nombreDemo}".`);
+    console.log(`   En Render, cambiá el final de MONGO_URI: la base "${demo.nombreReal}" por "${demo.nombreNuevo}".`);
     console.log('   Cuentas: admin@gimnasio.com · andrea@recepcion.com · alumna DNI 99000022 · clave probando1234');
 }
 

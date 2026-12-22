@@ -12,6 +12,9 @@
     "seed:demo": "node scripts/seedDemo.js",
     "seed:rutinas": "node scripts/seedRutinas.js",
     "seed:entrenamientos": "node scripts/seedEntrenamientos.js",
+    "preparar:demo": "node scripts/prepararDemo.js",
+    "respaldo": "node scripts/respaldo.js",
+    "restaurar": "node scripts/restaurarRespaldo.js",
     "probar:ia": "node scripts/probarIa.mjs",
     "probar:entrenamientos": "node scripts/probarEntrenamientos.mjs"
   },
