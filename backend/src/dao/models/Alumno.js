@@ -46,8 +46,11 @@ const alumnoSchema = new mongoose.Schema({
     },
     // Código del QR de ingreso (GA-20): aleatorio, no deriva del DNI ni del _id, así no se puede
     // adivinar ni enumerar. Se puede regenerar si el alumno pierde el celular.
-    // sparse: solo indexa a los que lo tienen, para que los alumnos viejos (sin código) no choquen
-    codigoQr: { type: String, default: '', index: { unique: true, sparse: true } }
+    // Sin valor por defecto a propósito: el alumno que todavía no tiene acceso no guarda el campo.
+    // sparse solo saltea a los documentos que NO tienen el campo; si el valor fuera la cadena
+    // vacía, el índice la trataría como un código más y el segundo alumno sin QR chocaría con el
+    // primero (E11000) al dar de alta en una base nueva
+    codigoQr: { type: String, index: { unique: true, sparse: true } }
 });
 
 // Código nuevo para el QR: 32 caracteres hexadecimales al azar (16 bytes).
